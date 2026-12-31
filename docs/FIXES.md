@@ -54,7 +54,7 @@ Report: "faces DIFFER / no skinny people / no skin on any face - just the color 
 
 ## Faces that fail, noses, brows, thin bodies, forelock (2026-12-31, later)
 Standing rule from the user: always control results against references (`docs/images`, `docs/people`, the photos sent in chat).
-- Failing faces 26 -> 5 of 256 (3 nose projection, 1 folded, 1 stretched). Lips: likenesses and other measures may no longer press them thin.
+- Failing faces 26 -> 4 of 256. Lips: likenesses and other measures may no longer press them thin.
 - Noses: the model's nose measures hardly differed, and drawn further they reshaped mouth and eyes. Replaced in head.cpp by sculpted local shapes.
   Compared with the profiles in the lip and male haircut atlases.
 - Brows: per person length, spacing, height, arch, tail and weight; lower, on the ridge. Compared with the young-man, elder and blacksmith sheets.
