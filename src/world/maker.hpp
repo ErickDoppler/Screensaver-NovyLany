@@ -56,7 +56,7 @@ struct Maker {
         H = f.hip, N = f.hip + f.neck;
         sh = bind[BArmR].o, el = bind[BForeR].o, foreBack = undo(bind[BForeR]), wr = bind[BForeR].point({0, -0.245f, 0});
         const bool thick = w.top == Coat || w.top == Jacket;
-        sleeveR = w.she ? std::array<float, 6>{0.039f, 0.058f, 0.058f, 0.057f, 0.066f, 0.036f} : thick ? std::array<float, 6>{0.063f, 0.070f, 0.065f, 0.063f, 0.057f, 0.050f} : std::array<float, 6>{0.042f, 0.059f, 0.056f, 0.054f, 0.057f, 0.036f};      // (narrow at the very top: no knob on the shoulder)
+        sleeveR = w.she ? std::array<float, 6>{0.039f, 0.054f, 0.049f, 0.046f, 0.048f, 0.030f} : thick ? std::array<float, 6>{0.063f, 0.066f, 0.057f, 0.053f, 0.047f, 0.042f} : std::array<float, 6>{0.042f, 0.055f, 0.049f, 0.046f, 0.040f, 0.032f};      // (narrow at the very top: no knob on the shoulder)
     }
 
     // ---- measures ----
@@ -93,7 +93,7 @@ struct Maker {
         const float r = lerp(sleeveR[static_cast<std::size_t>(k - 1)], sleeveR[static_cast<std::size_t>(k)], smoothstep(at[k - 1], at[k], s));
         const float bend = std::exp(-std::pow((s - 0.29f) / 0.07f, 2.0f));
         const float c = noise(p.x * 13.0f + 5.0f, p.y * 24.0f, p.z * 13.0f), rucks = (0.0035f + 0.006f * bend + (s > 0.44f ? 0.003f : 0.0f)) * (1.0f - std::abs(2.0f * c - 1.0f)) * 1.6f - 0.004f;
-        return std::max(d - r - rucks - more, s - to);
+        return -join(-(d - r - rucks - more), -(s - to), 0.007f);      // (the cuff rounded over, not sawn off)
     }
     float drape(Vec3 p, float much) const {      // the folds a cloth falls into by its own weight
         const float a = noise(p.x * 15.0f, p.y * 5.0f + 3.0f, p.z * 15.0f), b = noise(p.x * 11.0f + 7.0f, p.y * 19.0f, p.z * 11.0f);
@@ -413,22 +413,34 @@ struct Maker {
         for (const float s : {-1.0f, 1.0f}) d = join(d, cap(h, {s * 0.006f, -0.128f, -0.070f}, {s * 0.026f, -0.205f, -0.086f}, 0.010f, 0.013f), 0.006f);
         return d;
     }
+    // A hand to measured size (ANSUR II means, scaled to these figures): wrist to middle fingertip 0.19 m for a man and 0.175 for a woman, the palm
+    // 0.088 / 0.078 across and 0.03 thick, the wrist 0.17 / 0.155 round. In the forearm's own measure: the wrist at y = -0.245, the thumb toward -z,
+    // the palm turned to -x, the fingers a little curled as a hand hangs at rest.
     float handAt(Vec3 p) const {
         p.x = std::abs(p.x);
         const Vec3 q = foreBack.point(p);
-        const float g = w.gloves ? 0.0035f : w.she ? -0.0012f : 0.0f;
-        float d = box(q - Vec3{0.001f, -0.287f, -0.002f}, {0.0135f, 0.0390f, 0.0385f}, 0.0125f);
-        d = join(d, cap(q, {0, -0.175f, 0}, {0, -0.262f, 0}, w.rolled ? 0.036f : 0.030f, 0.0235f), 0.022f);
-        if (w.rolled) d = join(d, cap(q, {0, 0.00f, 0}, {0, -0.19f, 0}, 0.044f, 0.0350f), 0.03f);
-        static const float len[4] = {0.90f, 1.0f, 0.94f, 0.74f};
+        const float g = w.gloves ? 0.0030f : 0.0f, k0 = w.she ? 0.90f : 1.0f;
+        const Vec3 h = (q - Vec3{0.0f, -0.245f, 0.0f}) * (1.0f / k0);
+        // the wrist, flatter than it is wide, running into the forearm
+        const Vec3 flat{q.x * 1.35f, q.y, q.z};
+        float d = cap(flat, {0, -0.150f, 0}, {0, -0.248f, 0}, w.rolled ? 0.037f : 0.033f, 0.0300f * k0) * 0.78f;
+        if (w.rolled) d = join(d, cap(q, {0, 0.00f, 0}, {0, -0.17f, 0}, 0.043f, 0.0340f), 0.03f);
+        // the palm: narrow at the wrist, broad at the knuckles, thin
+        const float t = saturate(-h.y / 0.105f), wide = lerp(0.028f, 0.043f, smoothstep(0.0f, 0.75f, t)), thick = lerp(0.0170f, 0.0115f, t);
+        const float palm = box(h - Vec3{0.0f, -0.054f, 0.0f}, {std::max(thick - 0.009f, 0.0015f), 0.0495f, std::max(wide - 0.010f, 0.012f)}, 0.0095f);
+        float hand = palm;
+        // four fingers: the index next the thumb, the middle longest
+        static const float len[4] = {0.070f, 0.078f, 0.073f, 0.058f}, at[4] = {-0.0315f, -0.0105f, 0.0105f, 0.0308f}, start[4] = {-0.101f, -0.105f, -0.101f, -0.093f};
         for (int k = 0; k < 4; ++k) {
-            const float z = -0.0300f + 0.0188f * static_cast<float>(k), l = len[k];
-            const Vec3 a{0.000f, -0.318f, z}, b{-0.0120f, -0.318f - 0.036f * l, z * 0.96f}, c{-0.0300f, -0.318f - 0.060f * l, z * 0.92f}, e{-0.0455f, -0.318f - 0.066f * l, z * 0.90f};
-            const float r = 0.0088f - 0.0010f * static_cast<float>(k == 3);
-            d = join(d, std::min({cap(q, a, b, r + 0.0008f, r), cap(q, b, c, r, r * 0.92f), cap(q, c, e, r * 0.92f, r * 0.80f)}), 0.0045f);
+            const float z = at[k], l = len[k], y = start[k], r = k == 3 ? 0.0088f : 0.0101f;
+            const Vec3 a{0.0f, y - 0.002f, z}, b{-0.006f, y - 0.44f * l, z * 1.02f}, c{-0.018f, y - 0.72f * l, z * 1.03f}, e{-0.031f, y - 0.92f * l, z * 1.03f};
+            hand = join(hand, std::min({cap(h, a, b, r * 0.92f, r * 0.92f), cap(h, b, c, r * 0.94f, r * 0.86f), cap(h, c, e, r * 0.86f, r * 0.76f)}), 0.0040f);
         }
-        d = join(d, std::min(cap(q, {-0.004f, -0.262f, -0.030f}, {-0.0180f, -0.298f, -0.0480f}, 0.0130f, 0.0100f), cap(q, {-0.0180f, -0.298f, -0.0480f}, {-0.0290f, -0.328f, -0.0500f}, 0.0100f, 0.0080f)), 0.010f);
-        return d - g + 0.0008f * noise(q.x * 120.0f, q.y * 60.0f, q.z * 120.0f);
+        // the thumb and the ball of it
+        const Vec3 t0{-0.003f, -0.022f, -0.022f}, t1{-0.012f, -0.062f, -0.045f}, t2{-0.020f, -0.092f, -0.052f}, t3{-0.027f, -0.116f, -0.054f};
+        hand = join(hand, std::min({cap(h, t0, t1, 0.0150f, 0.0118f), cap(h, t1, t2, 0.0118f, 0.0102f), cap(h, t2, t3, 0.0102f, 0.0080f)}), 0.008f);
+        d = join(d, hand * k0, 0.012f);
+        return d - g + 0.0005f * noise(q.x * 120.0f, q.y * 60.0f, q.z * 120.0f);
     }
 
     // ---- which bones each place hangs on ----
@@ -625,13 +637,13 @@ struct Maker {
             }
         }
         // the hands
-        static const float cells[3] = {0.0040f, 0.0100f, 0.0200f};
-        const Vec3 h = bind[BForeR].point({-0.02f, -0.31f, -0.01f});
+        static const float cells[3] = {0.0028f, 0.0085f, 0.0200f};
+        const Vec3 h = bind[BForeR].point({-0.015f, -0.33f, -0.01f});
         for (const float s : {-1.0f, 1.0f}) {
             const Vec3 c{s * h.x, h.y, h.z}, half{w.rolled ? 0.17f : 0.13f, w.rolled ? 0.24f : 0.15f, 0.10f}, mid = c + (w.rolled ? Vec3{-s * 0.07f, 0.11f, 0} : Vec3{-s * 0.02f, 0.03f, 0});
             net(m, w.gloves ? Dress : Skin, mid - half, mid + half, cells[form], [&](Vec3 p) { return p.x * s < 0.0f ? 0.2f : handAt(p); }, [](Vec3) { return 0; }, [](Vec3 p, int) { return Vec3{p.x + p.z, p.y, 0}; }, [&](Vec3 p, Vec3, int) {
                 const Vec3 q = foreBack.point({std::abs(p.x), p.y, p.z});
-                const float k = smoothstep(-0.300f, -0.322f, q.y) * 0.5f;
+                const float k = smoothstep(-0.340f, -0.370f, q.y) * 0.5f;
                 if (w.gloves) return Paint{Vec3{0.15f, 0.12f, 0.08f}, SLeather, 1.0f};
                 return Paint{Vec3{skin.x * 0.93f, skin.y * (0.90f - 0.10f * k), skin.z * (0.88f - 0.10f * k)} * (0.90f + 0.18f * noise(p.x * 80.0f, p.y * 80.0f, p.z * 80.0f)), 0, 1.0f};
             }, [&](Vec3 p) { return weigh(p, false, q0(p) < -0.05f ? static_cast<int>(s > 0 ? BForeR : BForeL) : -1); }, [](Vec3) { return false; });

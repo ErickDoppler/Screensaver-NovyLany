@@ -10,7 +10,7 @@
         if (on == necking) return;
         necking = on, turn = neckTurn(), tilt = 0, zoom = 1, pan = {0, 0, 0}, view = 0, scroll = 0;
     }
-    float neckTurn() const { static const float kBy[5] = {0.0f, 1.5708f, 0.75f, 3.14159f, 0.0f}; return kBy[neckView]; }
+    float neckTurn() const { static const float kBy[7] = {0.0f, 1.5708f, 0.75f, 3.14159f, 0.0f, -0.80f, 0.0f}; return kBy[neckView]; }
 
     struct NeckSubject { std::string name; NeckProfile neck; };
     std::vector<NeckSubject> neckSubjects() const {
@@ -51,8 +51,8 @@
     }
 
     void neckPanel() {
-        static const char* const kViews[] = {"front", "side", "3/4", "rear", "close"};
-        const int v = strip(kViews, 5, 5, neckView);
+        static const char* const kViews[] = {"front", "side", "3/4", "rear", "close", "hand", "body"};
+        const int v = strip(kViews, 7, 7, neckView);
         if (v >= 0) neckView = v, turn = neckTurn(), tilt = 0, zoom = 1, pan = {0, 0, 0};
         static const char* const kCompare[] = {"one", "ages", "anatomy"};
         const int c = strip(kCompare, 3, 3, neckCompare);
@@ -87,14 +87,16 @@
         const std::vector<NeckSubject> who = neckSubjects();
         const int n = static_cast<int>(who.size());
         const float apart = neckDressed ? 0.42f : 0.27f, high = n > 1 ? std::max(0.5f, apart * static_cast<float>(n) * static_cast<float>(ui.h) / free) : neckView == 4 ? 0.28f : neckDressed ? 0.52f : 0.44f;
+        const bool worn = neckDressed || neckView > 4;     // the hand and the whole body are seen dressed
         LabScene s;
-        const float dist = high * 0.5f / kHalfTan / zoom + 0.12f;
+        const float tall = neckView == 6 ? 2.0f : neckView == 5 ? 0.36f : high;
+        const float dist = (n > 1 ? high : tall) * 0.5f / kHalfTan / zoom + 0.12f;
         const mc::Basis b = mc::basisFromYawPitch(0.0f, tilt);
         s.eye = pan + b.z * dist;
         const Lamp& lamp = kLights[light];
         s.light.sun = mc::normalize(lamp.sun), s.light.colour = lamp.colour, s.light.high = lamp.high, s.light.low = lamp.low;
         s.light.mist = 0, s.light.cover = 0, s.light.wind = 0, s.light.rain = 0, s.light.wet = 0, s.light.night = 0, s.light.sunIs = 0, s.light.hour = 12;
-        s.backdrop = lamp.wall, s.dress = neckDressed, s.time = time;
+        s.backdrop = lamp.wall, s.dress = worn, s.time = time;
         s.wire = view == 1, s.view = view >= 3 ? view - 2 : 0;
         for (int k = 0; k < n; ++k) {
             const NeckProfile& p = who[static_cast<std::size_t>(k)].neck;
@@ -102,13 +104,13 @@
             LabBody q;
             const float childish = 1.0f - mc::smoothstep(8.0f, 19.0f, p.years);
             const Face face = faceOfSeed(p.seed % 100000, she, std::clamp((p.years - 18.0f) / 62.0f, 0.0f, 1.0f), childish);
-            if (!neckDressed) {
+            if (!worn) {
                 LabHead h;
                 h.face = face, h.turn = turn, h.at = {apart * (static_cast<float>(k) - 0.5f * static_cast<float>(n - 1)), -0.02f, 0}, h.own = true, h.neck = p;
                 s.heads.push_back(h);
                 continue;
             }
-            q.wearer = child ? 2 : she ? 1 : 0, q.look = 4, q.turn = turn, q.at = {apart * (static_cast<float>(k) - 0.5f * static_cast<float>(n - 1)), 0, 0};
+            q.wearer = child ? 2 : she ? 1 : 0, q.look = neckView == 5 ? 6 : neckView == 6 ? 5 : 4, q.turn = turn, q.at = {apart * (static_cast<float>(k) - 0.5f * static_cast<float>(n - 1)), 0, 0};
             q.face = face;
             q.neck = p, q.own = true;
             s.bodies.push_back(q);
@@ -125,7 +127,7 @@
         ui.draw();
     }
 
-    // "neck", "nworn 0..1", "ncompare 0..2", "nview 0..4", "nset <value> <knob's name>", "nseed <n>", "nsave", "nroundtrip"
+    // "neck", "nworn 0..1", "ncompare 0..2", "nview 0..6", "nset <value> <knob's name>", "nseed <n>", "nsave", "nroundtrip"
     bool neckCommand(const std::string& k, std::istringstream& in) {
         const auto whole = [&](int lo, int hi) { int v = 0; in >> v; return std::clamp(v, lo, hi); };
         if (k == "neck") setCloth(false), setNeck(true);
@@ -133,7 +135,7 @@
         else if (!necking) return false;
         else if (k == "nworn") neckDressed = whole(0, 1) == 1;
         else if (k == "ncompare") neckCompare = whole(0, 2);
-        else if (k == "nview") neckView = whole(0, 4), turn = neckTurn();
+        else if (k == "nview") neckView = whole(0, 6), turn = neckTurn();
         else if (k == "nseed") { std::uint64_t seed = 1; in >> seed; neck = neckOf(seed, neck.years, neck.woman, neck.build); }
         else if (k == "nset") {
             float v = 0;

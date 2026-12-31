@@ -1539,7 +1539,7 @@ std::vector<Xf> World::lab(const LabScene& v, const Looks& look, int w, int h) {
         const Folk& f = s.lib.plain[static_cast<std::size_t>(std::clamp(q.wearer, 0, 2))];
         const float N = f.hip + f.neck;
         // what is looked at, in the body's own places
-        const Vec3 held = q.look == 4 ? Vec3{0, N + 0.02f, 0} : q.look == 1 ? Vec3{f.wide + 0.02f, N - 0.19f, 0} : q.look == 2 ? Vec3{0, N - 0.04f, -0.05f} : q.look == 3 ? Vec3{f.wide + 0.07f, f.hip + 0.02f, 0} : Vec3{0, N - 0.24f, 0};
+        const Vec3 held = q.look == 6 ? Vec3{0.245f, f.hip - 0.17f, 0} : q.look == 5 ? Vec3{0, f.hip * 0.97f, 0} : q.look == 4 ? Vec3{0, N + 0.02f, 0} : q.look == 1 ? Vec3{f.wide + 0.02f, N - 0.19f, 0} : q.look == 2 ? Vec3{0, N - 0.04f, -0.05f} : q.look == 3 ? Vec3{f.wide + 0.07f, f.hip + 0.02f, 0} : Vec3{0, N - 0.24f, 0};
         const Xf turned = at({0, 0, 0}, kPi + q.turn) * grow(f.size);
         const Xf root = at(q.at - v.eye - turned.point(held), kPi + q.turn) * grow(f.size);
         const Face face = q.own ? q.face : faceOfSeed(0u, q.wearer == 1, q.wearer == 2 ? 0.0f : 0.25f, q.wearer == 2 ? 1.0f : 0.0f);
