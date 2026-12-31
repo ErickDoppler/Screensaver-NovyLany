@@ -419,7 +419,7 @@ struct Maker {
     float handAt(Vec3 p) const {
         p.x = std::abs(p.x);
         const Vec3 q = foreBack.point(p);
-        const float g = w.gloves ? 0.0030f : 0.0f, k0 = w.she ? 0.90f : 1.0f;
+        const float g = w.gloves ? 0.0030f : 0.0f, k0 = w.she ? 0.985f : 1.045f;      // (hand length then 176 and 193 mm; ANSUR II: 181 and 193)
         const Vec3 h = (q - Vec3{0.0f, -0.245f, 0.0f}) * (1.0f / k0);
         // the wrist, flatter than it is wide, running into the forearm
         const Vec3 flat{q.x * 1.35f, q.y, q.z};

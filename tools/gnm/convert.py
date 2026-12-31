@@ -548,8 +548,10 @@ def neck_deltas():
         th = math.atan2(abs(x), -(z - 0.02))
         nx, ny, nz = normal[k]
 
+        near = 1.0 - smooth(0.068, 0.125, r)      # (the neck only: out on the flat of the shoulders a shape turned the skin over)
+
         def put(i, d):
-            out[i][k] = (out[i][k][0] + d[0], out[i][k][1] + d[1], out[i][k][2] + d[2])
+            out[i][k] = (out[i][k][0] + d[0] * near, out[i][k][1] + d[1] * near, out[i][k][2] + d[2] * near)
 
         def along(i, h):
             put(i, (nx * h, ny * h, nz * h))

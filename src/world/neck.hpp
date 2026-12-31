@@ -61,13 +61,15 @@ inline NeckProfile neckOf(std::uint64_t seed, float years, float woman, float bu
 }
 
 // The shapes are added to the neck as GNM made it. Reshaping that neck's surface instead (NECK_EDITS in tools/gnm/convert.py) made it worse and is off.
-// Sizes follow ANSUR II: a woman's neck is about a sixth less round than a man's (330 / 398 mm); a small child's about three fifths of a man's.
-// The shapes' full reach is 22% of the width and 20% of the depth; a child's head is enlarged 1.36 times, and its neck with it, taken in again here.
+// Sizes aim near ANSUR II (398 mm round for men, 330 for women; soldiers, so a little more than farming folk) and about 270 mm at eight years.
+// GNM's own neck is thinner than a grown man's, so grown necks are widened; a child's head is enlarged 1.36 times, and its neck with it, taken in
+// again here. The shapes' full reach is 20% of the width and 18% of the depth. tools/faces.cpp measures the result (lanyfaces neck).
 inline std::array<float, kNeck> neckShapes(const NeckProfile& n) {
     const float grown = mc::smoothstep(10.0f, 19.0f, n.years), little = 1.0f - grown, womanly = n.woman * grown;
     const auto held = [](float v) { return mc::clampf(v, -1.0f, 1.0f); };
-    return {held(0.55f * n.width + 0.45f * n.around - 0.68f * womanly - 0.90f * little + 0.20f * n.muscle * (1.0f - womanly)),
-            held(0.55f * n.depth + 0.45f * n.around - 0.62f * womanly - 0.85f * little),
+    const float manly = (1.0f - n.woman) * grown;
+    return {held(0.55f * n.width + 0.45f * n.around + 0.15f * manly + 0.02f * womanly - 1.05f * little + 0.20f * n.muscle * manly),
+            held(0.55f * n.depth + 0.45f * n.around + 0.15f * manly - 0.03f * womanly - 1.0f * little),
             held(n.foot - 0.2f * womanly - 0.3f * little),
             // (a muscle or a cartilage can be hidden, but not turned inside out: below nought these go only a little way. At rest the side
             // muscles add nothing to the soft slant the neck already has: they stand out only with much muscle and little flesh over it)

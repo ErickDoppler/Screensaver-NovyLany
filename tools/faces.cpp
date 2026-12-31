@@ -7,12 +7,120 @@
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
+#include "world/body.hpp"
 #include "world/face.hpp"
+#include "world/neck.hpp"
 #include "world/ornament.hpp"
 
 using namespace mc;
 using namespace lany;
+// ---- the neck, measured with the game's own code (docs/NECK.md) ----
+namespace {
+struct NeckMesh { HeadShape h; NeckMesh() { h.make(); } };
+void necked(const HeadShape& h, const Face& face, const NeckProfile& n, std::vector<Vec3>& at, bool shapes) {
+    shapeOf(h, face.shape, face.uneven, at);
+    if (!shapes) return;
+    const auto much = neckShapes(n);
+    for (std::size_t t = 0; t < much.size() && t < h.neck.size(); ++t) for (std::size_t k = 0; k < at.size(); ++k) at[k] = at[k] + h.neck[t][k] * much[t];
+}
+// (the narrowest of the levels below the chin is the neck's girth: lower down a cut takes in the shoulders)
+// Round the neck, across its forward lean: the hull of where that plane cuts the skin.
+float aroundAt(const HeadShape& h, const std::vector<Vec3>& at, float level) {
+    std::vector<std::pair<float, float>> p;
+    const float lean = 0.36f;      // (about 20 degrees)
+    const auto off = [&](Vec3 v) { return v.y - level - lean * (v.z - 0.02f); };
+    for (std::size_t i = 0; i + 2 < h.net[0].size(); i += 3)
+        for (int e = 0; e < 3; ++e) {
+            const Vec3 a = at[h.net[0][i + e]], b = at[h.net[0][i + (e + 1) % 3]];
+            const float da = off(a), db = off(b);
+            if ((da < 0.0f) == (db < 0.0f)) continue;
+            const Vec3 q = a + (b - a) * (da / (da - db));
+            if (std::fabs(q.x) < 0.09f) p.push_back({q.x, (q.z - 0.02f) * std::sqrt(1.0f + lean * lean)});
+        }
+    if (p.size() < 3) return 0.0f;
+    std::sort(p.begin(), p.end());
+    std::vector<std::pair<float, float>> hull(p.size() * 2);
+    std::size_t m = 0;
+    const auto turns = [](std::pair<float, float> o, std::pair<float, float> a, std::pair<float, float> b) { return (a.first - o.first) * (b.second - o.second) - (a.second - o.second) * (b.first - o.first); };
+    for (std::size_t i = 0; i < p.size(); ++i) { while (m >= 2 && turns(hull[m - 2], hull[m - 1], p[i]) <= 0) --m; hull[m++] = p[i]; }
+    for (std::size_t i = p.size() - 1, low = m + 1; i-- > 0;) { while (m >= low && turns(hull[m - 2], hull[m - 1], p[i]) <= 0) --m; hull[m++] = p[i]; }
+    float round = 0.0f;
+    for (std::size_t i = 0; i + 1 < m; ++i) round += std::hypot(hull[i + 1].first - hull[i].first, hull[i + 1].second - hull[i].second);
+    return round;
+}
+int neckChecks() {
+    static NeckMesh mesh;
+    const HeadShape& h = mesh.h;
+    int failed = 0;
+    const auto check = [&](bool ok, const char* what) { if (!ok) ++failed; std::printf("%s  %s\n", ok ? "ok  " : "FAIL", what); };
+    // 1: girth, mean of 40 people each, in millimetres at the size the village draws them
+    struct Who { const char* name; float years, woman, child, size, want, within; };
+    const Who kinds[] = {{"man of 30", 30, 0, 0, 1.013f, 385, 20}, {"woman of 30", 30, 1, 0, 0.979f, 322, 20}, {"child of 8", 8, 0, 1, 0.834f, 270, 25}};
+    std::vector<Vec3> at;
+    for (const Who& w : kinds) {
+        float sum = 0.0f;
+        for (int k = 0; k < 40; ++k) {
+            const Face face = faceOfSeed(100u + k, w.woman > 0.5f, std::max(w.years - 18.0f, 0.0f) / 62.0f, w.child);
+            necked(h, face, neckOf(100u + k, w.years, w.woman, 0.0f), at, true);
+            float narrow = 1e9f;
+            for (float y = -0.108f; y > -0.150f; y -= 0.006f) narrow = std::min(narrow, aroundAt(h, at, y));
+            sum += narrow * w.size * 1000.0f;
+        }
+        char line[160];
+        std::snprintf(line, sizeof line, "%-12s neck %.0f mm round (ANSUR II or child survey: %.0f +- %.0f)", w.name, sum / 40.0f, w.want, w.within);
+        check(std::fabs(sum / 40.0f - w.want) <= w.within, line);
+    }
+    // 2: nothing turned inside out, over 600 people of every age, sex and build
+    Rng dice(5, 1);
+    int worst = 0, spoiled = 0;
+    std::vector<Vec3> plain;
+    for (int k = 0; k < 600; ++k) {
+        const float years = dice.range(3.0f, 88.0f), woman = k % 2 ? 1.0f : 0.0f, build = dice.range(-1.0f, 1.0f);
+        const Face face = faceOfSeed(5000u + k, woman > 0.5f, std::clamp((years - 18.0f) / 62.0f, 0.0f, 1.0f), 1.0f - smoothstep(8.0f, 19.0f, years));
+        const NeckProfile n = neckOf(5000u + k, years, woman, build);
+        necked(h, face, n, at, true), necked(h, face, n, plain, false);
+        int turned = 0;
+        for (std::size_t i = 0; i + 2 < h.net[0].size(); i += 3) {
+            const std::uint32_t a = h.net[0][i], b = h.net[0][i + 1], c = h.net[0][i + 2];
+            if (h.at[a].y < -0.19f || h.at[a].y > -0.07f) continue;
+            turned += dot(cross(at[b] - at[a], at[c] - at[a]), cross(plain[b] - plain[a], plain[c] - plain[a])) < 0.0f;
+        }
+        worst = std::max(worst, turned), spoiled += turned > 0;
+    }
+    char line[160];
+    std::snprintf(line, sizeof line, "600 necks: %d with any triangle turned over, the worst has %d", spoiled, worst);
+    check(worst <= 4, line);
+    // 3: the same number gives the same neck, and a saved one reads back
+    const NeckProfile n = neckOf(77, 41.0f, 1.0f, 0.3f);
+    NeckProfile back;
+    check(written(neckOf(77, 41.0f, 1.0f, 0.3f)) == written(n) && readNeck(written(n), back) && written(back) == written(n), "same number, same neck; saved and read back unchanged");
+    // 4: the head's place and its movements
+    float low = 0.0f;
+    for (int k = 0; k < 2000; ++k) low = std::max(low, neckDrop(neckOf(k, dice.range(1.0f, 90.0f), dice.unit(), dice.range(-1.0f, 1.0f))));
+    std::snprintf(line, sizeof line, "the head is lowered %.0f mm at most (the neck's skin folds beyond about 45)", low * 1000.0f);
+    check(low <= 0.040f, line);
+    Folk f;
+    f.hip = 0.92f, f.neck = 0.538f, f.wide = 0.178f, f.shoulder = 0.447f, f.armLong = 0.29f, f.hipWide = 0.09f, f.legLong = 0.86f;
+    Xf o[kTrue];
+    Pose p = bindPose(f);
+    bonesOf(f, p, o);
+    check(length(o[BHead].o - o[BNeck].o) < 1e-5f && length(o[BHead].x - o[BNeck].x) < 1e-5f, "at rest the neck's bone and the head's are one");
+    p.turn = 1.0f;
+    bonesOf(f, p, o);
+    const float turnedNeck = std::acos(std::clamp(o[BNeck].x.x, -1.0f, 1.0f)), turnedHead = std::acos(std::clamp(o[BHead].x.x, -1.0f, 1.0f));
+    std::snprintf(line, sizeof line, "a turn of 57 degrees: %.0f of it below the skull joint, %.0f in all", turnedNeck * 57.3f, turnedHead * 57.3f);
+    check(std::fabs(turnedHead - 1.0f) < 0.03f && turnedNeck > 0.35f && turnedNeck < 0.55f, line);
+    // 5: what it costs
+    const auto t0 = std::chrono::steady_clock::now();
+    float keep = 0.0f;
+    for (int k = 0; k < 100000; ++k) keep += neckShapes(neckOf(k, 30.0f, 0.0f, 0.0f))[0];
+    std::printf("      a neck's measures: %.2f microseconds each (%s)\n", std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() / 100000.0, keep < 1e9f ? "once for a person a frame" : "");
+    std::printf("%d failed\n", failed);
+    return failed ? 1 : 0;
+}
+}  // namespace
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "neck") return neckChecks();      // lanyfaces neck
     if (argc > 2 && std::string(argv[2]) == "embroidery") {      // lanyfaces sheet.png embroidery [N | seed wearer region]: designs laid out flat, and N of them checked
         using namespace lany;
         const bool one = argc > 5;
