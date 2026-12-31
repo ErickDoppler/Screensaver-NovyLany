@@ -11,6 +11,7 @@ using namespace sculpt;
 
 // What a stuff is woven of or worked with (kThingFrag knows them by these numbers).
 enum Stuff { SLinen = 0, SChest, SCuff, SSleeve, SApronHem, SPlaid, STweed, SLeather, SFloral, SShawl, SNeck, SHide, SDots };
+enum Shoe { PlainShoe, Postoly, Lychaky, LacedBoots, ButtonBoots, Tooled, RedBoots, BrownBoots };      // (the women's: world/footwear.hpp)
 enum Top { Shirt, Vest, FurVest, Jacket, Coat };
 // the moustaches of the atlas; ByAge: trimmed on the young, bushy in the middle years, swept and silver on the old
 enum Vus { ByAge, Trimmed, Bushy, Cossack, Swept };
@@ -39,6 +40,7 @@ struct Who {
     int apron = 0; Vec3 apronC{0.300f, 0.243f, 0.165f}; int apronStuff = SApronHem;      // 1: from the waist, 2: with a bib
     bool belt = false, sash = false, beads = false, satchel = false, shawl = false, gloves = false;
     Vec3 shawlC{0.060f, 0.038f, 0.026f};
+    int shoe = PlainShoe;
     float child = 0.0f, tall = 0.0f;                 // of the years of a small one; how tall exactly, in metres
     bool cross = false, pouches = false;
     bool tools = false;      // a hammer and pliers through the belt
@@ -172,7 +174,9 @@ struct Maker {
         return std::max({d, end - p.y, H - 0.13f < p.y ? -1.0f : 0.003f - x});
     }
     float shin(Vec3 p) const { const Vec3 q{std::abs(p.x), p.y, p.z}; return std::max(cap(q, {f.hipWide, 0.56f, 0.0f}, {f.hipWide, 0.06f, 0.012f}, 0.056f, 0.040f), p.y - 0.60f); }
+#include "world/footwear.hpp"
     float feet(Vec3 p) const {
+        if (w.shoe != PlainShoe) return womanFoot(p);
         const float s = p.x < 0.0f ? -1.0f : 1.0f, x0 = p.x * s - f.hipWide, a = 0.13f, x = x0 * std::cos(a) + (p.z - 0.01f) * std::sin(a), z = (p.z - 0.01f) * std::cos(a) - x0 * std::sin(a);
         const Vec3 q{x, p.y, z};
         const float big = w.she ? 0.90f : 1.0f;
@@ -571,15 +575,16 @@ struct Maker {
         else wear(m, Dress, lo, hi, [&](Vec3 p) { return shirtAt(p); }, shirtPaint, shirtHid);
         if (w.she) {
             wear(m, Dress, {-0.36f, 0.26f, -0.32f}, {0.36f, H + 0.10f, 0.32f}, [&](Vec3 p) { return skirtAt(p); }, [&](Vec3, Vec3 n, int) { return Paint{w.skirt, w.skirtStuff, n.y < -0.6f ? 0.15f : 1.0f}; }, [&](Vec3 p) { return shirtAt(p) < -0.02f; }, true, 1.15f);
-            wear(m, Cloth, {-0.18f, 0.05f, -0.10f}, {0.18f, 0.62f, 0.12f}, [&](Vec3 p) { return shin(p); }, [&](Vec3, Vec3, int) { return Paint{w.shoes ? Vec3{0.20f, 0.165f, 0.12f} : w.boots, 0, 0.8f}; }, [&](Vec3 p) { return p.y > 0.42f; });
+            wear(m, Cloth, {-0.18f, 0.05f, -0.10f}, {0.18f, 0.62f, 0.12f}, [&](Vec3 p) { return shin(p); }, [&](Vec3, Vec3, int) { return Paint{soft() ? Vec3{0.46f, 0.41f, 0.31f} : high() ? shoeColour() : w.shoe != PlainShoe || w.shoes ? Vec3{0.20f, 0.165f, 0.12f} : w.boots, 0, 0.8f}; }, [&](Vec3 p) { return p.y > 0.42f; });
         } else wear(m, Dress, {-0.24f, 0.05f, -0.20f}, {0.24f, H + 0.08f, 0.20f}, [&](Vec3 p) { return legs(p); }, [&](Vec3 p, Vec3, int) { return Paint{w.trousers * (0.90f + 0.2f * noise(p.x * 11.0f, p.y * 8.0f, p.z * 11.0f)), STweed, 1.0f}; }, [&](Vec3 p) { return (coated && coatAt(p) < -0.015f) || (!coated && shirtAt(p) < -0.015f); });
         // the feet
         {
             const std::size_t a = m.v.size();
-            static const float cells[3] = {0.0062f, 0.0135f, 0.0260f};
-            net(m, Dress, {-0.21f, -0.01f, -0.24f}, {0.21f, 0.39f, 0.10f}, cells[form], [&](Vec3 p) { return feet(p); }, [](Vec3) { return 0; }, [](Vec3 p, int) { return Vec3{p.z + p.x * 0.4f, p.y + p.x * 0.4f, 0}; }, [&](Vec3 p, Vec3 n, int) { return Paint{w.boots * (p.y < 0.016f ? 0.55f : 0.80f + 0.55f * noise(p.x * 22.0f, p.y * 22.0f, p.z * 22.0f)) + Vec3{0.05f, 0.038f, 0.024f} * smoothstep(0.07f, 0.02f, p.y) * std::max(n.y * 0.5f + 0.5f, 0.0f), SLeather, 1.0f}; }, [&](Vec3 p) { return weigh(p, false); }, nothing);
+            static const float cells[3] = {0.0062f, 0.0135f, 0.0260f}, fine[3] = {0.0038f, 0.0100f, 0.0240f};
+            net(m, Dress, {-0.21f, -0.01f, -0.24f}, {0.21f, 0.39f, 0.10f}, w.shoe != PlainShoe ? fine[form] : cells[form], [&](Vec3 p) { return feet(p); }, [](Vec3) { return 0; }, [](Vec3 p, int) { return Vec3{p.z + p.x * 0.4f, p.y + p.x * 0.4f, 0}; }, [&](Vec3 p, Vec3 n, int) { if (w.shoe != PlainShoe) return Paint{shoePaint(p), SLeather, 1.0f}; return Paint{w.boots * (p.y < 0.016f ? 0.55f : 0.80f + 0.55f * noise(p.x * 22.0f, p.y * 22.0f, p.z * 22.0f)) + Vec3{0.05f, 0.038f, 0.024f} * smoothstep(0.07f, 0.02f, p.y) * std::max(n.y * 0.5f + 0.5f, 0.0f), SLeather, 1.0f}; }, [&](Vec3 p) { return weigh(p, false); }, nothing);
             (void)a;
-            if (w.wraps) { const std::size_t b = m.v.size(); m.of(Cloth, {0.30f, 0.25f, 0.18f}); if (form < 2) for (const float s : {-1.0f, 1.0f}) for (int k = 0; k < 5; ++k) { m.at = move(s * f.hipWide, 0.085f + 0.024f * static_cast<float>(k), 0.010f) * turnZ(0.10f * (k & 1 ? 1.0f : -1.0f)); m.lathe({{0.047f, -0.014f}, {0.051f, 0.0f}, {0.048f, 0.013f}}, form ? 8 : 16); } m.at = Xf{}, hang(m, b); }
+            if (w.shoe != PlainShoe) shoeFittings(m, form);
+            if (w.wraps && w.shoe == PlainShoe) { const std::size_t b = m.v.size(); m.of(Cloth, {0.30f, 0.25f, 0.18f}); if (form < 2) for (const float s : {-1.0f, 1.0f}) for (int k = 0; k < 5; ++k) { m.at = move(s * f.hipWide, 0.085f + 0.024f * static_cast<float>(k), 0.010f) * turnZ(0.10f * (k & 1 ? 1.0f : -1.0f)); m.lathe({{0.047f, -0.014f}, {0.051f, 0.0f}, {0.048f, 0.013f}}, form ? 8 : 16); } m.at = Xf{}, hang(m, b); }
         }
         if (!coated && w.top != Shirt) {
             const bool fur = w.top == FurVest;

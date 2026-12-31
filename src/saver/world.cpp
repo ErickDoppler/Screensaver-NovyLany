@@ -1361,7 +1361,7 @@ struct World::Impl {
                 const HumanProfile h = humanOf(static_cast<std::uint64_t>(std::getenv("MC_SEED") ? std::atoi(std::getenv("MC_SEED")) + k * 7919 : 0), 0, e.she, e.age, e.child, e.exact);
                 std::array<float, kMoves> mv{}; if (std::getenv("MC_FACE")) mv[static_cast<std::size_t>(std::atoi(std::getenv("MC_FACE")) + k)] = 1.0f;
                 const D2 gone = std::getenv("MC_SAME") ? q : q; const Folk& ee = std::getenv("MC_SAME") ? *all[static_cast<std::size_t>(from)] : e;
-                figure(ee, at(rel(gone, ground(gone)), yaw + (std::getenv("MC_TURN") ? static_cast<float>(std::atof(std::getenv("MC_TURN"))) : kPi)) * grow(ee.size), p, {0.1f, 0.1f, 0.1f}, 0.1f * static_cast<float>(k), false, nullptr, std::getenv("MC_SEED") ? &h : nullptr, mv);
+                figure(ee, at(rel(gone, ground(gone)) + Vec3{0, std::getenv("MC_LIFT") ? static_cast<float>(std::atof(std::getenv("MC_LIFT"))) : 0.0f, 0}, yaw + (std::getenv("MC_TURN") ? static_cast<float>(std::atof(std::getenv("MC_TURN"))) : kPi)) * grow(ee.size), p, {0.1f, 0.1f, 0.1f}, 0.1f * static_cast<float>(k), false, nullptr, std::getenv("MC_SEED") ? &h : nullptr, mv);
             }
         }
         // the walker, his companion, his cart, and what lies about

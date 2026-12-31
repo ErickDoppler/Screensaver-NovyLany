@@ -64,3 +64,12 @@ Standing rule from the user: always control results against references (`docs/im
 - Restored after a wrong try: clamps and damping meant to remove East Asian eye forms narrowed the faces and did not remove them.
 - Open: some seeds still give East Asian eye forms (for example cast 0, face 333; the nose-tip and mouth settings carry it); faint shadow patches
   on cheeks at middle distance; braids blocky close up; walking and frame rate not checked. Nano Banana not used.
+
+## Bowl cut and women's footwear (2026-12-31, later)
+- Bowl cut looked like a helmet: the step clearing the old cap also deleted every strand above the fringe, so only the smooth backing and the
+  strand tips showed. Fixed; the cut is now clumps with their own depth, wave and length. Compared with "Pid Makytru" in docs/images
+  (male hairstyles). Open: rounder than the atlas, ears less covered, nape nearly bare.
+- Women's footwear rebuilt (src/world/footwear.hpp) after the user's female footwear atlas (sent in chat): postoly and lychaky over foot-cloths
+  with crossing cords, laced and buttoned ankle boots, tooled low shoes, red and brown high boots; welts, heels, seams.
+  Left out: winter valianky (the scene is summer). Open: lychaky weave is coarse, soles not seen from below, walking not checked.
+  Men's footwear unchanged. Nano Banana not used.
