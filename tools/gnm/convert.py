@@ -88,7 +88,7 @@ take = [(g_skin[i] > 0.5 or g_sock[i] > 0.5 or g_teeth[i] > 0.5 or g_tongue[i] >
 kept_tris = []
 for t in range(0, len(tris), 3):
     a, b, c = tris[t:t + 3]
-    if take[a] and take[b] and take[c] and max(full[a][1], full[b][1], full[c][1]) > -0.180:
+    if take[a] and take[b] and take[c] and min(full[a][1], full[b][1], full[c][1]) > (-0.160 if (full[a][2] + full[b][2] + full[c][2]) / 3 > 0.035 else -0.176):      # (cut above the lip the template turns in at its foot)
         kept_tris.append((a, b, c))
 of = sorted({i for t in kept_tris for i in t})
 new = {i: k for k, i in enumerate(of)}
@@ -1003,12 +1003,13 @@ def bust():
     for i, (k, _) in enumerate(of_):
         if of_[i][1] < 0.06:
             round_[k].add(n + i)
-    for _ in range(40):
-        for step in (0.55, -0.57):
+    for _ in range(140):
+        for step in (0.62, -0.64):
             was = base + at
             for k in range(n + len(at)):
                 x, y, z = was[k]
-                much = smooth(-0.148, -0.166, y) * smooth(0.045, 0.085, math.hypot(x, z - 0.02)) * smooth(-0.245, -0.215, y)
+                behind = smooth(0.02, 0.05, z)
+                much = smooth(-0.148 + 0.020 * behind, -0.166 + 0.012 * behind, y) * smooth(0.045, 0.085, math.hypot(x, z - 0.02)) * smooth(-0.262, -0.228, y)
                 if much > 0.001 and round_[k]:
                     to = tuple(was[k][c] + step * much * (sum(was[q][c] for q in round_[k]) / len(round_[k]) - was[k][c]) for c in range(3))
                     if k < n:
