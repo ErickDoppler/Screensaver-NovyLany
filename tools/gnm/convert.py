@@ -948,6 +948,88 @@ def warp_table():
     return [min(1.12, max(0.88, ratio[b][a] or 1.0)) for b in range(H) for a in range(W)]
 
 
+# ---- the upper chest: GNM's head stops at the foot of the neck. It is carried on here from its own lower rim: the slope of the shoulders, the two
+# collarbones, the pit of the throat between their ends, the breastbone. Clothed, the shader keeps all of it inside the shirt.
+BUST_RINGS = 34
+
+
+def bust():
+    """(new corners, the rim corner and how far down for each, new triangles)"""
+    once = {}
+    for a, b, c in T:
+        for p, q in ((a, b), (b, c), (c, a)):
+            if (q, p) in once:
+                del once[(q, p)]
+            else:
+                once[(p, q)] = True
+    edges = [(p, q) for p, q in once if base[p][1] < -0.140 and base[q][1] < -0.140]
+    rim = sorted({k for e in edges for k in e})
+    assert len(rim) > 20, len(rim)
+    at, of_, index = [], [], {}
+    for k in rim:
+        x, y, z = base[k]
+        th = math.atan2(x, -(z - 0.02))
+        side = math.sin(th) ** 2
+        r0 = math.hypot(x, z - 0.02)
+        ex, ez = 0.195 * math.sin(th), 0.02 - (0.108 if math.cos(th) > 0 else 0.098) * math.cos(th)
+        previous = k
+        for j in range(1, BUST_RINGS + 1):
+            t = (j / BUST_RINGS) ** 1.25
+            out = t ** (1.0 / (1.0 + 0.9 * side))
+            down = t ** (1.0 + 1.3 * side)
+            px = x + (ex - x) * out
+            pz = z + (ez - z) * out
+            py = y + (-0.305 - y) * down
+            index[(k, j)] = n + len(at)
+            at.append((px, py, pz))
+            of_.append((k, t))
+    tris_ = []
+    for p, q in edges:
+        for j in range(1, BUST_RINGS + 1):
+            a, b = (p, q) if j == 1 else (index[(p, j - 1)], index[(q, j - 1)])
+            c, d = index[(p, j)], index[(q, j)]
+            tris_ += [(b, a, c), (b, c, d)]
+    # eased, the rim held: the corner where the head's own slope ran out is rounded off
+    near_ = [set() for _ in at]
+    for t_ in tris_:
+        for a in t_:
+            if a >= n:
+                near_[a - n] |= set(t_) - {a}
+    for _ in range(60):
+        was = base + at
+        at = [tuple(was[n + i][c] + 0.5 * (sum(was[q][c] for q in near_[i]) / len(near_[i]) - was[n + i][c]) for c in range(3)) if of_[i][1] < 0.97 else at[i] for i in range(len(at))]
+    # and the step where the two meet is ironed out on both sides of the rim
+    round_ = [set(ring[k]) for k in range(n)] + near_
+    for i, (k, _) in enumerate(of_):
+        if of_[i][1] < 0.06:
+            round_[k].add(n + i)
+    for _ in range(40):
+        for step in (0.55, -0.57):
+            was = base + at
+            for k in range(n + len(at)):
+                x, y, z = was[k]
+                much = smooth(-0.148, -0.166, y) * smooth(0.045, 0.085, math.hypot(x, z - 0.02)) * smooth(-0.245, -0.215, y)
+                if much > 0.001 and round_[k]:
+                    to = tuple(was[k][c] + step * much * (sum(was[q][c] for q in round_[k]) / len(round_[k]) - was[k][c]) for c in range(3))
+                    if k < n:
+                        base[k] = to
+                    else:
+                        at[k - n] = to
+    # what stands on it: the collarbones from beside the pit out to the shoulders, bowed like a long S, the hollows over and under them,
+    # the pit of the throat between their inner ends, the faint line of the breastbone
+    shaped = []
+    for px, py, pz in at:
+        front = smooth(0.0, -0.030, pz - 0.02)
+        u = min(1.0, max(0.0, (abs(px) - 0.016) / 0.140))
+        line = -0.197 + 0.017 * u + 0.004 * math.sin(u * math.pi * 2.0)
+        along = smooth(0.006, 0.024, abs(px)) * smooth(0.180, 0.135, abs(px))
+        bone = 0.0036 * math.exp(-((py - line) / 0.0135) ** 2) - 0.0018 * math.exp(-((py - line - 0.022) / 0.014) ** 2) - 0.0010 * math.exp(-((py - line + 0.026) / 0.017) ** 2)
+        pit = -0.0055 * math.exp(-(px / 0.015) ** 2 - ((py + 0.190) / 0.014) ** 2)
+        stern = -0.0010 * math.exp(-(px / 0.010) ** 2) * smooth(-0.205, -0.235, py)
+        shaped.append((px, py, pz - (bone * along + pit + stern) * front))
+    return shaped, of_, tris_
+
+
 def main():
     print('corners', n, 'triangles', len(T), 'lid edge', len(margin))
     if NECK_EDITS:
@@ -961,7 +1043,9 @@ def main():
         necks = [[(0.0, 0.0, 0.0)] * n for _ in necks]
     lod1, lod2 = fewer([7000, 1800])
     print('far forms', len(lod1), len(lod2))
-    pos = base + eyes_man
+    low, low_of, low_tris = bust()
+    more = len(low)
+    pos = base + low + eyes_man
     byte = lambda v: int(round(255 * min(1.0, max(0.0, v))))
     attr = []
     mouth_y = (base[mark[13]][1] + base[mark[14]][1]) / 2
@@ -992,16 +1076,27 @@ def main():
             if k not in on_margin and attr[k][0] == 0 and ring[k]:
                 v = int(round(0.5 * lips_[k] + 0.5 * sum(lips_[q] if q not in on_margin else 0 for q in ring[k]) / len(ring[k])))
                 attr[k] = (attr[k][0], v) + attr[k][2:]
+    attr += [(0, 0, 0, 0, 0, 255)] * more
     attr += [(1, 0, 0, 0, 0, 255)] * 2
-    tw = twin + [n + 1, n]
+    where = {}
+    for i, (x, y, z) in enumerate(low):
+        where.setdefault((round(x, 4), round(y, 4), round(z, 4)), n + i)
+    tw_low = []
+    for i, (x, y, z) in enumerate(low):
+        k = where.get((round(-x, 4), round(y, 4), round(z, 4)))
+        if k is None:
+            k = n + min(range(more), key=lambda q: (low[q][0] + x) ** 2 + (low[q][1] - y) ** 2 + (low[q][2] - z) ** 2)
+        tw_low.append(k)
+    tw = twin + tw_low + [n + more + 1, n + more]
     with open(OUT, 'wb') as f:
-        total = n + 2
-        f.write(struct.pack('<4sIIIII', b'GNMH', total, n, len(T), len(lod1), len(lod2)))
+        total = n + more + 2
+        near = T + low_tris
+        f.write(struct.pack('<4sIIIII', b'GNMH', total, n + more, len(near), len(lod1), len(lod2)))
         f.write(array.array('f', [c for p in pos for c in p]).tobytes())
         f.write(bytes(v for a in attr for v in a))
         f.write(b'\0' * (-total * 6 % 4))
         f.write(array.array('i', tw).tobytes())
-        for t in (T, lod1, lod2):
+        for t in (near, lod1, lod2):
             f.write(array.array('I', [i for tri in t for i in tri]).tobytes())
         f.write(array.array('i', mark).tobytes())
         for t, d in enumerate(ident + expr + necks):
@@ -1011,7 +1106,7 @@ def main():
             ex = woman_eyes if s == 0 else [tuple((d[mark[2 + e]][a] + d[mark[4 + e]][a]) / 2 if s < N_IDENTITY else 0.0 for a in range(3)) for e in range(2)]
             if s == 1:
                 ex = [tuple((EYE_Y + (eyes_man[e][1] - EYE_Y) * 0.915 if a == 1 else eyes_man[e][a] * 0.915 if a == 0 else -0.02 + (eyes_man[e][2] + 0.02) * 0.915) - eyes_man[e][a] for a in range(3)) for e in range(2)]
-            whole = list(d) + ex
+            whole = list(d) + [tuple(d[k][a] * max(0.0, 1.0 - 2.2 * t_) ** 2 for a in range(3)) for k, t_ in low_of] + ex
             span = max(max(abs(c) for c in p) for p in whole) or 1e-6
             f.write(struct.pack('<f', span))
             f.write(array.array('h', [int(round(c / span * 32767)) for p in whole for c in p]).tobytes())

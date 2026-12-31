@@ -116,8 +116,7 @@ Model headModel(const HeadShape& h) {
     const float N = m.N;
     std::vector<Vec3> turn;
     turnsOf(h, h.at, turn);
-    // below the throat it goes inward, to be under whatever each one wears
-    const auto tucked = [](Vec3 p) { const float k = smoothstep(-0.158f, -0.215f, p.y); p.x *= 1.0f - 0.55f * k, p.z = lerp(p.z, 0.012f, 0.55f * k); return p; };
+    // (what of it lies under the clothes is brought inside them by the shader, only where there are clothes)
     const auto vertex = [&](Vec3 at, Vec3 n, float u, float v, const std::uint8_t (&tint)[4], int part, float thin, std::size_t corner, Vec3 bound) {
         Vertex q{};
         q.at = at + Vec3{0, kHeadY, kHeadZ};
@@ -151,7 +150,7 @@ Model headModel(const HeadShape& h) {
                 const Vec3 p = h.at[c];
                 const std::uint8_t tint[4] = {byte(e.blush), byte(e.lip), byte(e.shaved), byte(e.shade)};
                 to[c] = static_cast<std::uint32_t>(g.v.size());
-                g.v.push_back(vertex(tucked(p), turn[c], std::atan2(p.x, -p.z) * 0.085f, -p.y, tint, e.part, e.thin, c, p));
+                g.v.push_back(vertex(p, turn[c], std::atan2(p.x, -p.z) * 0.085f, -p.y, tint, e.part, e.thin, c, p));
             }
             g.i.push_back(to[c]);
         }

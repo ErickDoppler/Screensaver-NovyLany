@@ -751,6 +751,7 @@ struct World::Impl {
                 const NeckProfile neck = neckAs ? *neckAs : neckOf(id, years, face.woman, (h.broad - 1.0f) / 0.08f);
                 const std::array<float, kNeck> much = neckShapes(neck);
                 for (std::size_t k = 0; k < kNeck; ++k) row[48 * 4 + k] = much[k];
+                row[47 * 4 + 3] = headsOnly && bare ? 0.0f : 1.0f;      // (clothed: the shoulders that come with the head keep inside the shirt)
                 row[47 * 4 + 1] = kNeckEdits ? neck.wrinkle : 0.0f, row[47 * 4 + 2] = neck.detail;
                 // and where the head stands on it: the neck's skin follows, being shared between head and body
                 bone[BHead].o = bone[BHead].o - normalize(bone[BHead].y) * neckDrop(neck);

@@ -108,7 +108,7 @@ struct Maker {
         // the neck: a low band, open in front
         const float open = p.z < 0.0f ? (w.tie ? 1.0f : 0.010f * smoothstep(H + 0.42f, H + 0.54f, p.y) + 0.0012f - std::max(std::abs(p.x), (w.she ? 0.40f : 0.34f) - (p.y - H))) : -1.0f;
         // (cut with a rounded edge: a flat lid stood about the neck)
-        d = -join(-d, -(p.y - (N + 0.016f * w.child + (w.she ? -0.008f : 0.008f) + (w.she ? 0.24f : 0.12f) * p.z)), 0.011f);      // (the band stands about the foot of the neck)
+        d = -join(-d, -(p.y - (N + 0.016f * w.child + (w.she ? -0.008f : 0.008f) + (w.she ? 0.24f : 0.12f) * p.z + 0.016f * smoothstep(0.0f, 0.05f, p.z))), 0.011f);      // (higher behind, where the back's slope rises to the neck)      // (the band stands about the foot of the neck)
         return w.tie ? d : cut(d, -open, 0.004f);
     }
     float armS(Vec3 p) const { float s; arm(p, s); return s; }

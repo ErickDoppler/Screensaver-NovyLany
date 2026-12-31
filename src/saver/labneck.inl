@@ -86,7 +86,7 @@
         const float free = static_cast<float>(ui.w) - panelW;
         const std::vector<NeckSubject> who = neckSubjects();
         const int n = static_cast<int>(who.size());
-        const float apart = neckDressed ? 0.42f : 0.27f, high = n > 1 ? std::max(0.5f, apart * static_cast<float>(n) * static_cast<float>(ui.h) / free) : neckView == 4 ? 0.28f : neckDressed ? 0.52f : 0.44f;
+        const float apart = neckDressed ? 0.42f : 0.40f, high = n > 1 ? std::max(0.5f, apart * static_cast<float>(n) * static_cast<float>(ui.h) / free) : neckView == 4 ? 0.30f : neckDressed ? 0.52f : 0.56f;
         const bool worn = neckDressed || neckView > 4;     // the hand and the whole body are seen dressed
         LabScene s;
         const float tall = neckView == 6 ? 2.0f : neckView == 5 ? 0.36f : high;
@@ -106,7 +106,7 @@
             const Face face = faceOfSeed(p.seed % 100000, she, std::clamp((p.years - 18.0f) / 62.0f, 0.0f, 1.0f), childish);
             if (!worn) {
                 LabHead h;
-                h.face = face, h.turn = turn, h.at = {apart * (static_cast<float>(k) - 0.5f * static_cast<float>(n - 1)), -0.02f, 0}, h.own = true, h.neck = p;
+                h.face = face, h.turn = turn, h.at = {apart * (static_cast<float>(k) - 0.5f * static_cast<float>(n - 1)), 0.035f, 0}, h.own = true, h.neck = p;
                 s.heads.push_back(h);
                 continue;
             }

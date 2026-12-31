@@ -173,6 +173,16 @@ void main() {
                 p.xyz += d;
                 if (aWhat.x == 26u) own = normalize(own + dn);
             }
+            if (aWhat.x == 26u && aWhat.z != 5u && texelFetch(uBones, rows + 47).w > 0.5) {
+                // The head comes with the slope of its own shoulders, which a shirt covers: below the collar it is kept within the shirt's neck. The
+                // further out a corner lay, the further out it stays (by a tenth), so the surface cannot fold over itself.
+                vec3 h = p.xyz - vec3(0.0, 1.608, -0.012);
+                float back = smoothstep(0.02, 0.055, h.z), under = smoothstep(-0.118 + 0.014 * back, -0.146 + 0.014 * back, h.y);      // (the collar stands higher behind)
+                if (under > 0.0) {
+                    float z = h.z - 0.02, q = length(vec2(h.x / 0.069, z / (z < 0.0 ? 0.074 : 0.070)));
+                    if (q > 1.0) { float k = mix(1.0, (1.0 + (q - 1.0) * 0.08) / q, under); p.x = h.x * k; p.z = z * k + 0.02 - 0.012; }
+                }
+            }
             if (aWhat.x == 26u) p.y += more.x;      // (hair and hats were made on their own neck already)
         }
         vec4 r0 = vec4(0.0), r1 = vec4(0.0), r2 = vec4(0.0);
@@ -464,7 +474,6 @@ float cells(vec3 p, out vec3 id) {
 float spot(vec2 p, vec2 at_, vec2 r) { vec2 q = (p - at_) / r; return exp(-dot(q, q)); }
 float groove(float d, float wide) { return exp(-d * d / (wide * wide)); }
 void main() {
-    if (uStudio > 0.5 && vWhat.x == 26 && vOwn.y < 1.608 - 0.172) discard;      // (the neck's end that hides under a collar)
     vec3 dax = dFdx(vAt), day_ = dFdy(vAt), dox = dFdx(vOwn), doy = dFdy(vOwn); vec2 dux = dFdx(vUv), duy = dFdy(vUv);
     int m = vWhat.x;
     vec3 n = normalize(vNormal), v = normalize(uHead - vAt), c = vTint.rgb;
