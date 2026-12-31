@@ -538,7 +538,7 @@ def neck_deltas():
                 return va + (vb - va) * (a - y) / (a - b)
         return table[-1][1]
     for k, (x, y, z) in enumerate(base):
-        if not skin[k] or y > -0.060:
+        if not skin[k] or y > 0.020:      # (above that every mask here is nothing; a lower limit cut the narrowing off in a crease at the nape)
             continue
         # not the chin nor the jaw; nothing at the very foot of the mesh, which lies inside the clothes
         m = smooth(-0.082, -0.112, y) * smooth(-0.072, -0.050, z) * smooth(-0.187, -0.170, y)
@@ -553,8 +553,12 @@ def neck_deltas():
 
         def along(i, h):
             put(i, (nx * h, ny * h, nz * h))
-        put(0, (x * 0.15 * m * low, 0.0, 0.0))
-        put(1, (0.0, 0.0, (z - 0.02) * 0.14 * m * low))
+        # (width and depth: everything below a line from under the jaw to the nape, coming in and dying away over long stretches, or a slim
+        # neck stands on a ledge and folds under the chin)
+        reach = 0.034 + 0.028 * smooth(0.0, 0.06, z)      # (longer still at the back, where the nape meets the skull)
+        slim = (1.0 - smooth(-reach, reach, y - (-0.100 + 0.55 * z))) * smooth(-0.200, -0.135, y)
+        put(0, (x * 0.20 * slim, 0.0, 0.0))
+        put(1, (0.0, 0.0, (z - 0.02) * 0.18 * slim))
         f = 0.014 * smooth(-0.132, -0.165, y) * m * low
         put(2, (ox * f, 0.0, oz * f))
         # the sternocleidomastoid: from behind the ear forward and down to meet its fellow at the pit of the throat, and the lesser head to the collar bone
@@ -577,10 +581,33 @@ def neck_deltas():
         put(8, (0.0, -0.0065 * under, -0.0015 * under))
         along(9, cord * (0.6 if x > 0 else -0.6))
         put(9, (0.0022 * m * g(y + 0.140, 0.032), 0.0, 0.0))
-        put(10, (0.0, 0.0, -0.0095 * g(y + 0.132, 0.025) * m))
-        fill = 0.0095 * m * low
+        put(10, (0.0, 0.0, -0.0065 * g(y + 0.132, 0.035) * slim))
+        fill = 0.0075 * slim * (1.0 - 0.6 * smooth(-0.140, -0.180, y))
         put(11, (ox * fill, -0.003 * under, oz * fill - 0.003 * under))
     return out
+
+
+# No set of the neck shapes may turn the skin over on itself: the worst cases the game can ask for, and how many triangles under the jaw each
+# one turns by more than a right angle (printed when the head is converted; docs/NECK.md).
+def folds(necks):
+    # in the order of the shapes: width, depth, foot, side muscles, larynx, trapezius, under the chin, nape, slack, unevenness, curve, fill
+    worst = {'slim woman': (-1.0, -1.0, -0.6, 0.2, 0.0, -0.4, -0.3, -0.3, 0.0, 0.3, -0.6, -0.8),
+             'small child': (-0.9, -0.85, -0.6, 0.0, -0.1, -0.4, 0.3, 0.0, 0.0, 0.1, 0.0, -0.1),
+             'heavy man': (1.0, 1.0, 1.0, 0.0, 0.4, 0.8, 1.0, 1.0, 0.3, 0.6, 0.6, 1.0),
+             'old and lean': (-0.5, -0.5, -0.3, 0.6, 1.0, -0.4, -0.6, -0.5, 1.0, -0.6, 0.6, -1.0)}
+
+    def facing(p, a, b, c):
+        u, v = [p[b][i] - p[a][i] for i in range(3)], [p[c][i] - p[a][i] for i in range(3)]
+        return (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    for name, much in worst.items():
+        moved = [tuple(base[k][i] + sum(w * d[k][i] for w, d in zip(much, necks)) for i in range(3)) for k in range(n)]
+        turned = 0
+        for a, b, c in T:
+            if not (skin[a] and skin[b] and skin[c]) or not -0.19 < base[a][1] < -0.07:
+                continue
+            was, now = facing(base, a, b, c), facing(moved, a, b, c)
+            turned += sum(x * y for x, y in zip(was, now)) < 0.0
+        print('  folded triangles,', name, turned)
 
 
 # A neck at rest is smooth: the source head's cords and the rings left by drawing it in are ironed out (in and out by turns, so it keeps its girth).
@@ -1040,8 +1067,7 @@ def main():
     expr = carried()
     print('neck')
     necks = neck_deltas()
-    if not NECK_EDITS:
-        necks = [[(0.0, 0.0, 0.0)] * n for _ in necks]
+    folds(necks)
     lod1, lod2 = fewer([7000, 1800])
     print('far forms', len(lod1), len(lod2))
     low, low_of, low_tris = bust()

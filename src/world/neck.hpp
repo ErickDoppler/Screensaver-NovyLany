@@ -60,28 +60,27 @@ inline NeckProfile neckOf(std::uint64_t seed, float years, float woman, float bu
     return n;
 }
 
-constexpr bool kNeckEdits = false;      // off (with NECK_EDITS in tools/gnm/convert.py): the neck as GNM made it, no shapes, no lowering, no creases
-
-// How far each of the head's twelve neck shapes goes, in its own order: width, depth, foot, side muscles, larynx, trapezius, under the chin, nape, slack, unevenness, curve, fill.
+// The shapes are added to the neck as GNM made it. Reshaping that neck's surface instead (NECK_EDITS in tools/gnm/convert.py) made it worse and is off.
+// Sizes follow ANSUR II: a woman's neck is about a sixth less round than a man's (330 / 398 mm); a small child's about three fifths of a man's.
+// The shapes' full reach is 22% of the width and 20% of the depth; a child's head is enlarged 1.36 times, and its neck with it, taken in again here.
 inline std::array<float, kNeck> neckShapes(const NeckProfile& n) {
     const float grown = mc::smoothstep(10.0f, 19.0f, n.years), little = 1.0f - grown, womanly = n.woman * grown;
     const auto held = [](float v) { return mc::clampf(v, -1.0f, 1.0f); };
-    if (!kNeckEdits) return {};
-    // (a child's head is enlarged, and its neck with it: taken in again here)
-    return {held(0.55f * n.width + 0.45f * n.around - 0.28f * womanly - 0.55f * little + 0.25f * n.muscle * (1.0f - womanly)),
-            held(0.55f * n.depth + 0.45f * n.around - 0.20f * womanly - 0.50f * little),
+    return {held(0.55f * n.width + 0.45f * n.around - 0.68f * womanly - 0.90f * little + 0.20f * n.muscle * (1.0f - womanly)),
+            held(0.55f * n.depth + 0.45f * n.around - 0.62f * womanly - 0.85f * little),
             held(n.foot - 0.2f * womanly - 0.3f * little),
-            // (a muscle or a cartilage can be hidden, but not turned inside out: below nought these go only a little way)
-            // (at rest the side muscles only show as a soft slant; they stand out with much muscle and little flesh over it)
-            mc::clampf(0.12f * grown + 0.55f * std::max(n.scm, 0.0f), 0.0f, 0.8f) * (1.0f - 0.75f * little), mc::clampf(n.larynx * (1.0f - 0.35f * womanly) * (1.0f - 0.7f * little), -0.4f, 1.0f), mc::clampf(n.trapezius, -0.4f, 1.0f), mc::clampf(n.submental, -0.6f, 1.0f), held(n.nape), held(n.sag * (1.15f - 0.4f * n.elastic)),
-            held(n.asym), held(n.curve), held(n.soft - 0.2f * n.muscle)};
+            // (a muscle or a cartilage can be hidden, but not turned inside out: below nought these go only a little way. At rest the side
+            // muscles add nothing to the soft slant the neck already has: they stand out only with much muscle and little flesh over it)
+            mc::clampf(0.6f * std::max(n.scm - 0.10f, 0.0f), 0.0f, 0.6f) * (1.0f - 0.75f * little), mc::clampf(n.larynx * (1.0f - 0.35f * womanly) * (1.0f - 0.7f * little), -0.4f, 1.0f),
+            mc::clampf(n.trapezius, -0.4f, 1.0f), mc::clampf(n.submental, -0.3f, 1.0f), held(n.nape), held(n.sag * (1.15f - 0.4f * n.elastic)),
+            held(n.asym), held(n.curve), held(n.soft - 0.2f * n.muscle - 0.45f * little)};
 }
 
-// How much lower than it was made the head stands, metres in the body's own measure: a short neck, or a child's.
+// How much lower than it was made the head stands, metres in the body's own measure: a child's short neck, and each one's own length. The neck's
+// skin takes this up over 70 mm, so more than about 40 mm would fold it.
 inline float neckDrop(const NeckProfile& n) {
-    if (!kNeckEdits) return 0.0f;
     const float grown = mc::smoothstep(8.0f, 19.0f, n.years);
-    return mc::lerp(0.054f, mc::lerp(0.006f, 0.010f, n.woman), grown) - 0.018f * n.length;
+    return mc::clampf(mc::lerp(0.022f, mc::lerp(0.0f, 0.004f, n.woman), grown) - 0.010f * n.length, -0.012f, 0.038f);
 }
 
 inline std::string written(const NeckProfile& n) {

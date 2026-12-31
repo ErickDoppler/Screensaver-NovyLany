@@ -755,7 +755,7 @@ struct World::Impl {
                 // so it is kept that much closer. Nought: bare)
                 const auto wide = [&](int b) { return length(f.back[static_cast<std::size_t>(b)].x); };
                 row[47 * 4 + 3] = headsOnly && bare ? 0.0f : clampf(wide(BBody) / std::max(wide(BHead), 1e-3f), 0.6f, 1.0f);
-                row[47 * 4 + 1] = kNeckEdits ? neck.wrinkle : 0.0f, row[47 * 4 + 2] = neck.detail;
+                row[47 * 4 + 1] = 0.6f * neck.wrinkle, row[47 * 4 + 2] = neck.detail;
                 // and where the head stands on it: the neck's skin follows, being shared between head and body
                 bone[BHead].o = bone[BHead].o - normalize(bone[BHead].y) * neckDrop(neck);
                 const float one = 1.0f;
