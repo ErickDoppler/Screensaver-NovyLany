@@ -235,7 +235,7 @@ struct Plaiter {
         const float r = lerp(lerp(at_(i, j), at_(i + 1, j), u), lerp(at_(i, j + 1), at_(i + 1, j + 1), u), v);
         return {centre() + d * (r + lift), d};
     }
-    bool under(Vec3 h) const { return w.hat != HNone && (w.hat == HPriest ? h.y > 0.046f && h.z > -0.115f : h.y > 0.058f && h.z > -0.070f); }      // (a hat or cap lies there)
+    bool under(Vec3 h) const { return w.hat != HNone && (w.hat == HPriest ? h.y > 0.056f && h.z > -0.115f : h.y > 0.058f && h.z > -0.070f); }      // (a hat or cap lies there)
     static float odd(int k, int salt) { const float x = std::sin(static_cast<float>(k * 127 + salt * 311)) * 43758.55f; return x - std::floor(x); }
 
     // one lock: a flat strand that thins to its end
@@ -369,20 +369,20 @@ struct Plaiter {
     // A beard of one of the atlas's cuts is one surface: columns run from the cheek's line (or the upper lip) down over the jaw, on past the
     // chin to the beard's end and back under it. Above the jaw it lies on the face; its moustache is a part of it; loose hairs lie over all.
     void beard(Broda cut) {
-        const float cheek = cut == Squared ? 0.0055f : 0.0090f, chinful = cut == Squared ? 0.0125f : 0.0165f;
+        const float cheek = cut == Squared ? 0.0080f : 0.0125f, chinful = cut == Squared ? 0.0165f : 0.0230f;
         const auto cover = [&](Vec3 h) {
             const float x = std::abs(h.x), line = -0.055f + 0.050f * smoothstep(0.042f, 0.072f, x);
             // the rear edge: a narrow sideburn before the ear, turning forward at the angle of the jaw to follow it
-            const float rear = (h.y > -0.045f ? 0.006f : h.y > -0.082f ? lerp(0.006f, -0.016f, (-0.045f - h.y) / 0.037f) : lerp(-0.016f, -0.050f, std::min((-0.082f - h.y) / 0.028f, 1.0f)))
+            const float rear = (h.y > -0.045f ? 0.006f : h.y > -0.096f ? lerp(0.006f, -0.004f, (-0.045f - h.y) / 0.051f) : lerp(-0.004f, -0.044f, std::min((-0.096f - h.y) / 0.028f, 1.0f)))
                              + 0.005f * (noise(h.x * 140.0f, h.y * 140.0f, h.z * 60.0f) - 0.5f);
             float c = smoothstep(line + 0.004f, line - 0.020f, h.y) * smoothstep(rear, rear - 0.022f, h.z);
             c *= 1.0f - smoothstep(-0.112f, -0.132f, h.y) * smoothstep(-0.078f, -0.050f, h.z);      // (not down the neck)
             c *= smoothstep(-0.152f, -0.136f, h.y);
             c *= smoothstep(0.85f, 1.45f, std::hypot(x / 0.027f, (h.y + 0.0645f) / 0.0105f));         // (the lips are bare)
-            if (h.z < -0.060f && x < 0.040f) {      // over the upper lip and down into the rest
-                const float mid = -0.0490f - 13.0f * x * x, deep = 0.0100f * (1.0f - std::pow(x / 0.042f, 2.0f)) + 0.002f;
+            if (h.z < -0.055f && x < 0.048f) {      // over the upper lip and down into the rest
+                const float mid = -0.0500f - 12.0f * x * x, deep = 0.0130f * (1.0f - std::pow(x / 0.050f, 2.0f)) + 0.003f;
                 float top = smoothstep(1.0f, 0.25f, std::abs(h.y - mid) / deep);
-                if (x < 0.024f) top *= smoothstep(-0.0590f, -0.0550f, h.y);
+                if (x < 0.022f) top *= smoothstep(-0.0635f, -0.0590f, h.y);
                 c = std::max(c, top);
             }
             return c;
@@ -411,7 +411,7 @@ struct Plaiter {
             }
             return best;
         };
-        const float drop = cut == Squared ? 0.020f : cut == Village ? 0.058f : cut == Forked ? 0.066f : 0.155f;
+        const float drop = cut == Squared ? 0.026f : cut == Village ? 0.066f : cut == Forked ? 0.070f : 0.155f;
         const int cols = form == 0 ? 88 : form == 1 ? 44 : 24, rows = form == 0 ? 46 : form == 1 ? 24 : 13, back = form == 0 ? 6 : 3;
         const int high = rows + back + 1;
         std::vector<Vec3> at_(static_cast<std::size_t>((cols + 1) * high));
@@ -421,14 +421,14 @@ struct Plaiter {
             const float phi = lerp(-1.75f, 1.75f, static_cast<float>(i) / static_cast<float>(cols)), a = std::abs(phi);
             const float top = lerp(-0.040f, -0.008f, smoothstep(0.45f, 1.45f, a));
             // the lower edge of the jaw, at this turn of the head
-            const float under = a < 0.5f ? lerp(-0.122f, -0.116f, a / 0.5f) : a < 0.9f ? lerp(-0.116f, -0.100f, (a - 0.5f) / 0.4f) : a < 1.2f ? lerp(-0.100f, -0.084f, (a - 0.9f) / 0.3f) : lerp(-0.084f, -0.040f, std::min((a - 1.2f) / 0.45f, 1.0f));
+            const float under = a < 0.5f ? lerp(-0.129f, -0.127f, a / 0.5f) : a < 0.9f ? lerp(-0.127f, -0.119f, (a - 0.5f) / 0.4f) : a < 1.2f ? lerp(-0.119f, -0.105f, (a - 0.9f) / 0.3f) : lerp(-0.105f, -0.045f, std::min((a - 1.2f) / 0.45f, 1.0f));
             const float jaw = under + 0.013f;      // (below this it hangs free)
             float long_;      // how far down this column goes past the jaw, 0..1
-            if (cut == Squared) long_ = smoothstep(1.15f, 0.55f, a);
-            else if (cut == Village) long_ = std::pow(std::max(1.0f - a * a / 1.32f, 0.0f), 0.8f);
-            else if (cut == Clerical) long_ = std::pow(std::max(1.0f - a * a / 1.10f, 0.0f), 1.7f);
-            else long_ = std::max(std::exp(-std::pow((a - 0.26f) / 0.17f, 2.0f)), 0.55f * smoothstep(1.15f, 0.30f, a) * smoothstep(0.0f, 0.22f, a));
-            const float end = lerp(under - 0.002f, -0.122f - drop, long_);
+            if (cut == Squared) long_ = smoothstep(1.25f, 0.85f, a);
+            else if (cut == Village) long_ = std::pow(std::max(1.0f - std::pow(a / 1.30f, 4.0f), 0.0f), 0.9f) * (1.0f - 0.10f * a * a);
+            else if (cut == Clerical) long_ = std::max(1.0f - std::pow(a / 1.20f, 2.6f), 0.0f) * (1.0f - 0.12f * a * a);
+            else long_ = std::max(1.0f - std::pow(a / 1.25f, 4.0f), 0.0f) * (0.68f + 0.32f * std::exp(-std::pow((a - 0.36f) / 0.24f, 2.0f)));      // (broad, parted into two blunt points)
+            const float end = lerp(under - 0.002f, -0.122f - drop, long_) + 0.011f * long_ * (noise(phi * 21.0f, 2.0f, 7.0f) - 0.5f);      // (a ragged end)
             const float rooted = cover(axis + Vec3{std::sin(phi), 0.0f, -std::cos(phi)} * reach(phi, jaw) + Vec3{0.0f, jaw, 0.0f});      // (does it grow this far back at all)
             const float out = std::max(reach(phi, jaw), 0.030f) + lerp(cheek, chinful, smoothstep(1.0f, 0.3f, a));
             const Vec3 d{std::sin(phi), 0.0f, -std::cos(phi)};
@@ -447,14 +447,17 @@ struct Plaiter {
                     c = cover(h);
                     const float chin = smoothstep(-0.078f, -0.108f, y) * smoothstep(0.9f, 0.25f, a);
                     const float lip = smoothstep(-0.062f, -0.052f, y) * smoothstep(0.040f, 0.020f, std::abs(h.x));
-                    const float thick = (lerp(cheek, chinful, chin) + 0.0022f * lip) * (1.0f + 0.35f * rough);
+                    const float thick = (lerp(cheek, chinful, chin) + 0.0060f * lip) * (1.0f + 0.55f * rough);
                     p = axis + d * (r + thick * c - 0.0025f * (1.0f - c)) + Vec3{0.0f, y, 0.0f};
                 } else {
-                    const float taper = cut == Squared ? 0.10f * down + 0.18f * down * down * down * down : cut == Village ? 0.28f * down * down * down : cut == Clerical ? 0.30f * down * down : 0.22f * down * down;
-                    const float free = out * (1.0f - taper) * (1.0f + 0.07f * rough) - 0.016f * (1.0f - long_) * down;      // (where nothing hangs it turns in under the jaw)
+                    const float end2 = down * down * down * down, taper = cut == Squared ? 0.08f * end2 : cut == Village ? 0.22f * end2 : cut == Clerical ? 0.26f * end2 : 0.20f * end2;
+                    const float swell = std::sin(2.6f * down) * (cut == Squared ? 0.10f : cut == Village ? 0.24f : cut == Clerical ? 0.20f : 0.18f);
+                    const float locks = noise(phi * 11.0f + 2.0f * std::sin(y * 75.0f), y * 22.0f, 9.0f) - 0.5f;
+                    const float free = out * (1.0f - taper) * (1.0f + 0.07f * rough + 0.22f * locks * down) - 0.016f * (1.0f - long_) * down;      // (where nothing hangs it turns in under the jaw)
                     p = axis + d * lerp(out - chinful - 0.004f, free, rooted) + Vec3{0.0f, y, 0.0f};
-                    if (cut == Clerical) p.x *= 1.0f - 0.55f * down * down, p.z -= 0.034f * smoothstep(0.0f, 0.6f, down) * long_;
-                    else p.x *= 1.0f - 0.18f * down * down, p.z -= 0.006f * smoothstep(0.0f, 0.6f, down) * long_;
+                    p.x *= 1.0f + swell;
+                    if (cut == Clerical) p.x *= 1.0f - 0.22f * down * down, p.z -= 0.034f * smoothstep(0.0f, 0.6f, down) * long_;
+                    else p.z -= 0.008f * smoothstep(0.0f, 0.6f, down) * long_;
                 }
                 at_[id(i, j)] = p, much[id(i, j)] = c;
             }
@@ -496,10 +499,11 @@ struct Plaiter {
                 const bool lip = root.y > -0.062f && std::abs(root.x) < 0.038f && root.z < -0.070f;
                 Vec3 go = lip ? Vec3{root.x < 0.0f ? -1.0f : 1.0f, -0.60f, 0.10f} : along + Vec3{0.35f * (odd(n, 23) - 0.5f), -0.35f, 0.0f};
                 go = normalize(go - out * dot(go, out) + out * 0.11f);
-                const float len = (cut == Squared ? 0.0090f : lip ? 0.0130f : 0.0190f) * (0.6f + 0.8f * odd(n, 24)) * (0.4f + 0.6f * c);
+                const float len = (cut == Squared ? 0.0120f : lip ? 0.0200f : 0.0280f) * (0.6f + 0.8f * odd(n, 24)) * (0.4f + 0.6f * c);
                 m.of(Hair, mk.salted(static_cast<float>(n + 1000)) * (0.72f + 0.62f * odd(n, 14))), m.layer = 0;
                 const Vec3 from = root - out * 0.0006f;
-                m.tube({from, from + go * (len * 0.55f) + out * (len * 0.12f), from + go * len}, {0.00058f, 0.00044f, 0.00007f}, 3, false);
+                const Vec3 wave = normalize(cross(go, out)) * (len * 0.16f * (odd(n, 25) - 0.5f) * 2.0f);
+                m.tube({from, from + go * (len * 0.35f) + out * (len * 0.11f) + wave, from + go * (len * 0.68f) + out * (len * 0.13f) - wave * 0.6f, from + go * len + out * (len * 0.06f)}, {0.00060f, 0.00052f, 0.00036f, 0.00006f}, 3, false);
             }
         }
     }

@@ -901,7 +901,7 @@ struct World::Impl {
             case Does::Smith: return s.she ? of(lib.women, {6}) : of(lib.men, {12});
             case Does::Hoe: case Does::Rake: case Does::Reap: return s.she ? of(lib.women, {3, 1, 0}) : of(lib.men, {2, 3, 1, 2});
             case Does::Sit: return s.she ? of(lib.women, {2, 5, 7, 8, 0}) : of(lib.men, {4, 0, 9, 10, 15, 3});
-            case Does::Tend: return s.she ? of(lib.women, {4, 6, 5, 3}) : of(lib.men, {11, 12, 0, 18, 17});
+            case Does::Tend: return s.she ? of(lib.women, {4, 6, 5, 3}) : of(lib.men, {11, 12, 0, 18, 17, 19});
             case Does::Carry: return s.she ? of(lib.women, {0, 4, 3, 7}) : of(lib.men, {1, 2, 0, 14});
             case Does::Walk: return s.she ? of(lib.women, {0, 1, 2, 7, 8, 5, 8}) : of(lib.men, {0, 1, 8, 9, 10, 13, 14, 15, 7, 17, 4, 15});
             default: return s.she ? of(lib.women, {0, 1, 2, 4, 5, 6, 7, 8, 8}) : of(lib.men, {0, 1, 4, 17, 8, 9, 10, 13, 14, 15, 18});

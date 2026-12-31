@@ -22,7 +22,7 @@ One growth from tip to tip, with loose hairs lying along it.
 | Long drooping (Kozatskyi) | Cossack cuts |
 
 ## Beards (each with its own moustache, grown into it)
-Short squared (Kozatska), full village (Silska), long clerical (Dukhovna), forked artisan (Kovalshcha). A shell over the face's surface, a rounded mass below the chin, and loose hairs over both. The moustache cuts above do not apply to a bearded man.
+Short squared (Kozatska), full village (Silska), long clerical (Dukhovna), forked artisan (Kovalshcha). Each is one surface from lip and cheek, over the jaw and just under it, to its end, with loose waving hairs over it. They are full and broad, not sculpted to a point: the village beard rounded, the short one square, the fork two blunt points. The moustache cuts above do not apply to a bearded man.
 
 ## Looking at them
 `MC_HEADS="3,5,16,12"` shows heads alone (`MC_BACK=1` adds the view from behind, `MC_BARE=1` takes hats off). Heads-alone view folds away everything on the body's bones, so a long beard looks cut short there: see it dressed with `MC_CAST=16 MC_MANY=1`.

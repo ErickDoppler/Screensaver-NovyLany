@@ -41,6 +41,8 @@ struct Who {
     Vec3 shawlC{0.060f, 0.038f, 0.026f};
     float child = 0.0f, tall = 0.0f;                 // of the years of a small one; how tall exactly, in metres
     bool cross = false, pouches = false;
+    bool tools = false;      // a hammer and pliers through the belt
+    int holds = 0;           // 1: a book and a string of beads; 2: a meter with its leads
     Hairdo hairdo = NoDo;
     Vus vus = ByAge;
     Broda broda = ByWear;
@@ -145,7 +147,7 @@ struct Maker {
         const float y = p.y - H, x = std::abs(p.x), to = w.coatTo, t = saturate((H - p.y) / std::max(H - to, 0.1f));
         const float lower = hem(p, 0.182f * w.stout, lerp(0.192f, 0.262f, smoothstep(0.15f, 0.55f, H - to)) * w.stout, to, 0.62f);
         float d = join(std::max(torso(p) - 0.031f - drape(p, 0.0055f), -0.12f - y), std::max(lower, y - 0.06f), 0.045f);
-        d = join(d, sleeve(p, 0.0f), 0.055f);
+        d = join(d, sleeve(p, w.cross ? 0.022f * smoothstep(0.16f, 0.50f, armS(p)) : 0.0f), 0.055f);      // (a cassock's sleeves widen to the wrist)
         const float gap = w.open ? 0.040f + 0.030f * t + 0.03f * smoothstep(0.2f, 0.5f, y) : std::max(0.070f * smoothstep(0.24f, 0.50f, y), 0.05f * t * t);
         if (w.cross) return std::max(d, y - f.neck - 0.012f);
         const float front = p.z < 0.0f ? gap - x : -1.0f, vent = p.z > 0.0f && y < -0.10f ? 0.004f + 0.012f * t - x : -1.0f;
@@ -425,7 +427,10 @@ struct Maker {
             const float rib = 0.0012f * std::sin(a * 46.0f), shell = ell(h - Vec3{0, 0.040f, 0.012f}, {0.0870f, 0.1060f, 0.1070f}) + rib;
             return join(std::max(shell, 0.052f - h.y), std::max(ell(h - Vec3{0, 0.036f, 0.012f}, {0.0940f, 0.1060f, 0.1130f}) + rib, std::abs(h.y - 0.056f) - 0.017f), 0.006f);
         }
-        if (w.hat == HPriest) return std::max(join(disc(h - Vec3{0, 0.105f, 0.010f}, 0.0960f + 0.10f * (h.y - 0.05f), 0.0580f, 0.006f), disc(h - Vec3{0, 0.156f, 0.010f}, 0.1050f, 0.0060f, 0.004f), 0.004f), 0.050f - h.y);
+        if (w.hat == HPriest) {      // a skufia: a soft close cap, its crown drawn up to a low ridge from before to behind
+            const float ridge = 0.016f * std::exp(-std::pow(h.x / 0.026f, 2.0f)) * smoothstep(0.09f, 0.14f, h.y);
+            return std::max(ell(h - Vec3{0, 0.062f, 0.010f}, {0.0915f, 0.0760f + ridge, 0.1100f}), 0.056f - 0.10f * std::max(h.z, 0.0f) - h.y);
+        }
         if (w.hat == HFelt) {
             const float dent = 0.012f * std::exp(-std::pow(h.x / 0.020f, 2.0f)) * smoothstep(0.10f, 0.15f, h.y);
             float d = ell(h - Vec3{0, 0.080f, 0.008f}, {0.0890f, 0.0880f, 0.1040f}) + dent;
@@ -582,7 +587,7 @@ struct Maker {
             wear(m, Dress, {-reach, w.coatTo - 0.03f, -0.34f}, {reach, N + 0.05f, 0.34f}, [&](Vec3 p) { const float d = coatAt(p); return form == 0 && p.y < H - 0.08f ? std::max(d, -(d + 0.017f)) : d; }, [&](Vec3 p, Vec3 n, int) { return Paint{w.topC * (0.90f + 0.20f * noise(p.x * 8.0f, p.y * 8.0f, p.z * 8.0f)), STweed, n.y < -0.75f ? 0.3f : 1.0f}; }, [&](Vec3 p) { return shirtAt(p) < -0.02f; }, true);
             if (!w.cross) wear(m, Dress, {-0.20f, H + 0.18f, -0.22f}, {0.20f, N + 0.07f, 0.18f}, [&](Vec3 p) { return collarAt(p); }, [&](Vec3, Vec3, int) { return Paint{w.topC * 0.84f, STweed, 1.0f}; }, nothing, false, 0.62f);
             if (w.open && w.top == Jacket) wear(m, Dress, {-0.14f, H - 0.12f, -0.24f}, {0.14f, N, 0.0f}, [&](Vec3 p) { const float y = p.y - H, x = std::abs(p.x); return std::max({shirtAt(p) - 0.007f, torso(p) - 0.026f, x - 0.115f, lerp(0.003f, 0.052f, smoothstep(0.24f, 0.52f, y)) - x, -0.055f - 0.03f * smoothstep(0.05f, 0.0f, x) - y, y - 0.50f}); }, [&](Vec3, Vec3, int) { return Paint{w.topC * 1.15f, STweed, 1.0f}; }, [&](Vec3 p) { return shirtAt(p) < -0.006f; }, false, 0.8f);
-            if (form < 2) { m.of(Metal, w.satchel ? kBrass : Vec3{0.045f, 0.036f, 0.028f}); for (int k = 0; k < 4; ++k) { const Vec3 q = front([&](Vec3 p) { return coatAt(p); }, w.open ? 0.085f : 0.020f, H + 0.02f + 0.085f * static_cast<float>(k)); if (q.z < 0.0f) bead(m, q, {0.0095f, 0.0095f, 0.0050f}); } }
+            if (form < 2) { m.of(Metal, w.satchel ? kBrass : Vec3{0.045f, 0.036f, 0.028f}); for (int k = w.cross ? -6 : 0; k < (w.cross ? 6 : 4); ++k) { const Vec3 q = front([&](Vec3 p) { return coatAt(p); }, w.open ? 0.085f : w.cross ? 0.0f : 0.020f, H + 0.02f + 0.085f * static_cast<float>(k)); if (q.z < 0.0f) bead(m, q, {0.0095f, 0.0095f, 0.0050f}); } }
         }
         const auto over = [&](Vec3 p) { return w.she ? std::min(outer(p), skirtAt(p)) : std::min(outer(p), legs(p)); };
         if (w.belt || w.sash) {
@@ -621,10 +626,53 @@ struct Maker {
         if (w.cross && form < 2) {
             const std::size_t a = m.v.size();
             const auto on = [&](float x, float y) { return front([&](Vec3 p) { return outer(p); }, x, y) + Vec3{0, 0, -0.009f}; };
-            m.of(Metal, kBrass);
+            const Vec3 silver{0.42f, 0.42f, 0.43f};
+            m.of(Metal, silver);
             for (const float s : {-1.0f, 1.0f}) m.tube({on(s * 0.070f, H + 0.46f), on(s * 0.052f, H + 0.38f), on(s * 0.026f, H + 0.29f), on(0, H + 0.225f)}, {0.0022f, 0.0022f, 0.0022f, 0.0022f}, 5);
             const Vec3 q = on(0, H + 0.18f); m.crate(q, {0.010f, 0.085f, 0.006f}), m.crate(q + Vec3{0, 0.014f, 0}, {0.052f, 0.010f, 0.006f});
+            // the three bars: a short one above, and a slanted one below
+            m.crate(q + Vec3{0, 0.031f, 0}, {0.026f, 0.007f, 0.006f});
+            m.at = move(q + Vec3{0, -0.020f, 0}) * turnZ(0.38f), m.crate({0, 0, 0}, {0.032f, 0.007f, 0.006f}), m.at = Xf{};
             hang(m, a);
+        }
+        if (w.cross) wear(m, Dress, {-0.10f, N - 0.06f, -0.11f}, {0.10f, N + 0.05f, 0.11f}, [&](Vec3 p) { const float r = std::hypot(p.x, p.z - 0.004f); return std::max({std::abs(r - 0.0660f) - 0.0050f, p.y - N - 0.022f, N - 0.040f - p.y, p.z < 0.0f ? 0.004f - std::abs(p.x) : -1.0f}); }, [&](Vec3, Vec3, int) { return Paint{w.topC * 1.3f, STweed, 1.0f}; }, nothing, false, 0.5f);      // the cassock's standing collar
+        if (w.tools && form < 2) {      // through the belt: a hammer at one hip, pliers at the other
+            const std::size_t a = m.v.size();
+            const float y0 = H + (coated ? 0.05f : 0.012f);
+            const auto at_ = [&](float x, float y) { return front([&](Vec3 p) { return w.apron ? std::min(outer(p), legs(p)) - 0.012f : std::min(outer(p), legs(p)); }, x, y) + Vec3{0, 0, -0.016f}; };
+            const Vec3 h = at_(-0.118f, y0);
+            m.of(Dress, {0.16f, 0.095f, 0.045f}), m.layer = SLeather, m.tube({h + Vec3{0, 0.030f, 0}, h + Vec3{-0.002f, -0.200f, -0.004f}}, {0.0110f, 0.0135f}, 8), m.layer = 0;
+            m.of(Metal, {0.12f, 0.12f, 0.13f}), m.crate(h + Vec3{0, 0.036f, 0}, {0.092f, 0.034f, 0.032f});
+            const Vec3 q = at_(0.155f, y0);
+            m.of(Metal, {0.14f, 0.14f, 0.15f});
+            for (const float side : {-1.0f, 1.0f}) m.tube({q + Vec3{side * 0.006f, 0.030f, 0}, q + Vec3{-side * 0.004f, -0.010f, -0.004f}, q + Vec3{side * 0.012f, -0.120f, -0.008f}}, {0.0035f, 0.0055f, 0.0050f}, 6);
+            hang(m, a, BHips);
+        }
+        if (w.holds && form < 2) {      // what is carried in the hands, which hang
+            const auto wrist = [&](float side) { const Vec3 p = bind[BForeR].point({-0.012f, -0.318f, -0.004f}); return Vec3{side * std::abs(p.x), p.y, p.z}; };
+            if (w.holds == 1) {
+                std::size_t a = m.v.size();
+                const Vec3 c = wrist(-1.0f) + Vec3{0.004f, -0.050f, -0.004f};
+                m.of(Dress, {0.060f, 0.016f, 0.010f}), m.layer = SLeather, m.crate(c + Vec3{-0.019f, 0, 0}, {0.006f, 0.160f, 0.118f}), m.crate(c + Vec3{0.019f, 0, 0}, {0.006f, 0.160f, 0.118f}), m.crate(c + Vec3{0, 0, 0.056f}, {0.040f, 0.160f, 0.008f});
+                m.of(Dress, {0.52f, 0.46f, 0.32f}), m.layer = SLinen, m.crate(c + Vec3{0, 0, -0.003f}, {0.032f, 0.150f, 0.108f}), m.layer = 0;
+                m.of(Metal, kBrass); for (const float y : {-0.072f, 0.072f}) for (const float z : {-0.050f, 0.050f}) m.crate(c + Vec3{-0.022f, y, z}, {0.003f, 0.016f, 0.016f});
+                hang(m, a, BForeL);
+                a = m.v.size();
+                const Vec3 top = wrist(1.0f) + Vec3{0, -0.010f, -0.012f};
+                for (int k = 0; k < 36; ++k) { const float t = kTau * static_cast<float>(k) / 36.0f; m.of(Eye, {0.030f, 0.014f, 0.008f}), m.layer = 1, bead(m, top + Vec3{0.026f * std::sin(t), -0.085f * (1.0f - std::cos(t)) * 0.9f, -0.006f}, {0.0062f, 0.0062f, 0.0062f}), m.layer = 0; }
+                m.of(Metal, {0.42f, 0.42f, 0.43f}), m.crate(top + Vec3{0, -0.178f, -0.006f}, {0.006f, 0.038f, 0.005f}), m.crate(top + Vec3{0, -0.172f, -0.006f}, {0.022f, 0.006f, 0.005f});
+                hang(m, a, BForeR);
+            } else {
+                const std::size_t a = m.v.size();
+                const Vec3 c = wrist(1.0f) + Vec3{0.006f, -0.050f, -0.010f};
+                m.of(Metal, kBrass), m.crate(c, {0.050f, 0.105f, 0.085f}), m.crate(c + Vec3{0, 0.060f, 0}, {0.020f, 0.016f, 0.050f});
+                m.of(Eye, {0.62f, 0.58f, 0.46f}), m.blob(c + Vec3{0, 0.012f, -0.044f}, {0.022f, 0.022f, 0.004f}, 6, 14);
+                m.of(Metal, {0.05f, 0.04f, 0.03f}), m.rod(c + Vec3{0, 0.012f, -0.049f}, c + Vec3{0.012f, 0.026f, -0.049f}, 0.0012f, 4);
+                for (const float x : {-0.014f, 0.014f}) m.blob(c + Vec3{x, -0.032f, -0.044f}, {0.007f, 0.007f, 0.006f}, 5, 8);
+                m.of(Dress, {0.020f, 0.018f, 0.016f}), m.layer = SLeather;
+                for (const float z : {-0.020f, 0.022f}) m.tube({c + Vec3{-0.010f, -0.052f, z}, c + Vec3{-0.028f, -0.140f, z * 1.6f}, c + Vec3{-0.055f, -0.120f, z * 1.2f}, c + Vec3{-0.070f, -0.030f, z}}, {0.0042f, 0.0042f, 0.0042f, 0.0042f}, 6);
+                m.layer = 0, hang(m, a, BForeR);
+            }
         }
         if (w.tie && form < 2) {
             wear(m, Dress, {-0.09f, N - 0.06f, -0.10f}, {0.09f, N + 0.05f, 0.10f}, [&](Vec3 p) { const float r = std::hypot(p.x, p.z - 0.004f); return std::max({r - 0.0655f, p.y - N - 0.030f, N - 0.045f - p.y, p.z < 0.0f ? 0.010f - std::abs(p.x) : -1.0f}); }, [&](Vec3, Vec3, int) { return Paint{{0.62f, 0.60f, 0.55f}, SLinen, 1.0f}; }, nothing, false, 0.5f);
