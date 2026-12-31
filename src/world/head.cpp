@@ -80,6 +80,50 @@ void HeadShape::make() {
         d.resize(total);
         for (Vec3& v : d) v.x = span * r.one<std::int16_t>(), v.y = span * r.one<std::int16_t>(), v.z = span * r.one<std::int16_t>();
     }
+    // GNM's likenesses and its woman thrust the lips out and roll them over (a fish's mouth). About the mouth they move it more nearly as one with what is round it.
+    const Vec3 mouth = (at[static_cast<std::size_t>(mark[LLipUp])] + at[static_cast<std::size_t>(mark[LLipLow])]) * 0.5f;
+    std::vector<float> near_(total), ring(total);
+    float round_ = 0.0f;
+    for (std::size_t k = 0; k < total; ++k) {
+        const Vec3 o = at[k] - mouth;
+        const float r = std::sqrt(o.x * o.x * 0.50f + o.y * o.y + o.z * o.z * 0.35f);
+        near_[k] = 1.0f - smoothstep(0.014f, 0.034f, r), ring[k] = smoothstep(0.022f, 0.030f, r) * (1.0f - smoothstep(0.036f, 0.044f, r)), round_ += ring[k];
+    }
+    for (std::size_t t = 0; t < kIdentity; ++t) {
+        const float keep = t == IWoman ? 0.25f : t >= ILikeness ? 0.22f : 1.0f;
+        if (keep == 1.0f || round_ <= 0.0f) continue;
+        Vec3 mean{0, 0, 0};
+        for (std::size_t k = 0; k < total; ++k) mean = mean + identity[t][k] * (ring[k] / round_);
+        for (std::size_t k = 0; k < total; ++k) identity[t][k] = lerp(identity[t][k], mean, near_[k] * (1.0f - keep));
+    }
+    // and her mouth itself, sculpted to the lip atlas (in her own measure): a bow above, lips that thin to their corners, the upper resting
+    // back with a small middle swell, two soft cushions below, a parting that reads as a line, the corners a little raised, the hollow above the chin
+    for (std::size_t k = 0; k < total; ++k) {
+        const Vec3 q = at[k] + identity[IWoman][k];
+        if (corner[k].part == 3) {      // the teeth go back with the lips, and a little further, or they come through
+            identity[IWoman][k].z += 0.0034f;
+            continue;
+        }
+        const float x = std::abs(q.x), front = (1.0f - smoothstep(0.024f, 0.033f, x)) * smoothstep(-0.068f, -0.078f, q.z);
+        if (front <= 0.0f || q.y > -0.040f || q.y < -0.085f) continue;
+        const auto g = [](float v, float at_, float wide) { const float e = (v - at_) / wide; return std::exp(-e * e); };
+        const float u = std::min(x / 0.026f, 1.0f), seam = -0.0586f - 0.0010f * u * u, taper = smoothstep(0.30f, 1.0f, u);
+        float dy = 0.0f, dz = 0.0f;
+        dy += g(q.y, -0.0505f, 0.0024f) * (0.0010f * g(x, 0.0065f, 0.0036f) - 0.0012f * g(x, 0.0f, 0.0030f));      // the bow
+        if (q.y > seam && q.y < -0.047f) dy -= (q.y - seam) * 0.38f * taper;
+        if (q.y <= seam) dy += (seam - q.y) * 0.16f * taper * smoothstep(-0.080f, -0.066f, q.y);      // (fading out: a hard end left a shelf below the lip)
+        dz += 0.0011f * g(q.y, -0.0525f, 0.0045f);
+        const float swell = g(q.y, -0.0564f, 0.0017f) * g(x, 0.0f, 0.0042f);
+        dz -= 0.0006f * swell, dy -= 0.0005f * swell;
+        dz += g(q.y, -0.0627f, 0.0030f) * (0.0003f * g(x, 0.0f, 0.0024f) - 0.0004f * g(x, 0.0085f, 0.0050f) + 0.0005f);
+        dz += 0.0011f * g(q.y, seam, 0.0009f);
+        const float end = g(x, 0.025f, 0.0060f) * g(q.y, seam, 0.0060f);
+        dy += 0.0009f * end, dz += 0.0009f * end;
+        dz += 0.0006f * g(q.y, -0.0745f, 0.0060f) * (1.0f - smoothstep(0.012f, 0.023f, x));
+        dz += 0.0019f * g(q.y, -0.0600f, 0.0105f);      // the whole mouth lies back
+        dz += 0.0005f * g(q.y, -0.0640f, 0.0040f);      // (the lower lip no roll)
+        identity[IWoman][k] = identity[IWoman][k] + Vec3{q.x * 0.05f * g(q.y, seam, 0.012f), dy, dz} * front;
+    }
     warp.resize(kWarpRound * kWarpUp);
     for (float& w : warp) w = r.one<float>();
 }

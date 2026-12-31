@@ -605,6 +605,14 @@ void main() {
                 c = vec3(0.52, 0.46, 0.35) * vTint.a * (1.0 - 0.25 * age), gloss = 0.45, shine = 0.04;
             } else {
                 float blush = vTint.r * vPerson[3].w, lip = vTint.g, shaved = vTint.b * vPerson[2].a, x = abs(h.x);
+                // The red of the lips is drawn by its outline (measures of the head at rest), not by the net's corners, which made it a jagged
+                // patch: a bow above, fine corners, a rounder lower edge (the lip atlas).
+                float end = min(x / 0.0246, 1.0), seam = -0.0627 - 0.0012 * end * end;
+                if (part != 1 && h.z < -0.075 && x < 0.032 && h.y > -0.085 && h.y < -0.046) {
+                    float above = seam + 0.0062 * pow(1.0 - end * end, 0.85) * (1.0 - 0.17 * exp(-pow(x / 0.0030, 2.0)) + 0.11 * exp(-pow((x - 0.0066) / 0.0042, 2.0)));
+                    float below = seam - 0.0070 * pow(1.0 - end * end, 0.65);
+                    lip = smoothstep(-0.00055, 0.00055, above - h.y) * smoothstep(-0.0011, 0.0011, h.y - below) * (1.0 - smoothstep(0.93, 1.0, x / 0.0246));
+                }
                 float seed = vSeed * 113.0, lips_ = smoothstep(0.30, 0.85, lip) * (part == 1 ? 0.0 : 1.0), bare = 1.0 - lips_;
                 float px = length(fwidth(vOwn));                                  // how much skin one pixel covers: grain finer than that is let go, not left to sparkle
                 float pores_ = 1.0 - smoothstep(0.00022, 0.00060, px), grain_ = 1.0 - smoothstep(0.00010, 0.00030, px), spots_ = 1.0 - smoothstep(0.0006, 0.0018, px), lines_ = 1.0 - smoothstep(0.0005, 0.0016, px);
@@ -710,9 +718,11 @@ void main() {
                     c = mix(c, hair * 0.30 + vec3(0.004), lash * vPerson[4].y * (h.y > 0.0095 ? 1.0 : 0.45));
                     gloss = mix(gloss, 0.55, wetRim);
                 } else if (lip > 0.0) {
-                    vec3 rose = skin * mix(vec3(0.76, 0.50, 0.55), vec3(0.74, 0.37, 0.45), vPerson[3].x);
-                    rose *= 0.90 + 0.20 * n3(vOwn * vec3(1100.0, 260.0, 500.0)) * fine + 0.10 * (1.0 - fine);
-                    c = mix(c, rose, smoothstep(0.30, 0.85, lip)), gloss = mix(gloss, 0.44, lip);
+                    vec3 rose = skin * mix(vec3(0.80, 0.56, 0.57), vec3(0.74, 0.43, 0.46), vPerson[3].x);      // muted, pinkish-nude
+                    rose *= 0.92 + 0.16 * n3(vOwn * vec3(1100.0, 260.0, 500.0)) * fine + 0.08 * (1.0 - fine);
+                    rose *= mix(0.97, 0.84, smoothstep(seam - 0.0008, seam + 0.0008, h.y));      // the upper lip lies in its own shade
+                    c = mix(c, rose, 0.92 * lip), gloss = mix(gloss, 0.36, lip);
+                    c *= 1.0 - 0.50 * exp(-pow((h.y - seam) / 0.00075, 2.0)) * smoothstep(0.30, 0.80, lip) * (1.0 - smoothstep(0.022, 0.027, x));      // where they part
                 }
                 if (part == 0 && h.z < -0.045 && h.y > 0.012 && h.y < 0.046) {      // the brows: hairs that run outward, thick at their beginning, thinning to the tail
                     float s = (x - 0.0320) / 0.0245, arch = 0.0258 + 0.0014 * vPerson[3].x + 0.0042 * (1.0 - pow((s - 0.30) / 1.25, 2.0));

@@ -720,7 +720,7 @@ struct World::Impl {
             for (int k = 0; k < 4; ++k) row[k * 4] = tone[k].x, row[k * 4 + 1] = tone[k].y, row[k * 4 + 2] = tone[k].z;
             Face face = face_ ? *face_ : h.face;
             if (!face_) {
-                if (!who) face.woman = f.she ? 1.0f : 0.0f, face.age = f.age, face.child = f.child ? 1.0f : 0.0f, face.blush = 0.45f, face.lips = f.she ? 0.7f : 0.4f, face.brows = f.she ? 0.35f : 0.6f, face.lashes = f.she ? 0.8f : 0.45f, lany::settle(face), face.iris = f.iris;
+                if (!who) face.woman = f.she ? 1.0f : 0.0f, face.age = f.age, face.child = f.child ? 1.0f : 0.0f, face.blush = 0.45f, face.lips = f.she ? 0.44f : 0.4f, face.brows = f.she ? 0.35f : 0.6f, face.lashes = f.she ? 0.8f : 0.45f, lany::settle(face), face.iris = f.iris;
                 face.skin = {f.skin.x * h.skin.x, f.skin.y * h.skin.y, f.skin.z * h.skin.z}, face.hair = {f.locks.x * h.hair.x, f.locks.y * h.hair.y, f.locks.z * h.hair.z};
                 face.shaved = f.stubble;
                 face.shape[INoseLong] += 0.5f * f.nose, face.shape[INoseWide] += 0.35f * f.nose, face.shape[IJawWide] += 0.5f * f.jawed;

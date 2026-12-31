@@ -57,7 +57,7 @@ Face faceOfSeed(std::uint64_t seed, bool she, float age, float child, int type) 
     f.type = a;
     for (const Part& p : kTypes[a]) f.shape[static_cast<std::size_t>(p.t)] += p.w * (1.0f - t);
     for (const Part& p : kTypes[b]) f.shape[static_cast<std::size_t>(p.t)] += p.w * t;
-    for (std::size_t k = 4; k < ILikeness; ++k) f.shape[k] = much * (0.95f * f.shape[k] + 1.15f * about());
+    for (std::size_t k = 4; k < ILikeness; ++k) f.shape[k] = much * (0.95f * f.shape[k] + 1.22f * about());
     // whole likenesses: how GNM's own people differ, a standard deviation or so of each
     for (std::size_t k = ILikeness; k < kIdentity; ++k) f.shape[k] = (child > 0.5f ? 0.7f : 1.0f) * about();
     f.shape[IMouthCurve] *= 0.4f, f.shape[IEyeSize] *= 0.75f;
@@ -65,7 +65,26 @@ Face faceOfSeed(std::uint64_t seed, bool she, float age, float child, int type) 
     const auto within = [&f](int k, float lean, float lo, float hi) { float& v = f.shape[static_cast<std::size_t>(k)]; v = std::clamp(lean + 0.5f * v, lo, hi); };
     within(IBridgeHigh, 0.30f, -0.05f, 0.85f), within(ISocketDeep, 0.22f, -0.05f, 0.70f), within(IUpperLid, -0.20f, -0.65f, 0.10f);
     within(ICheekboneOut, -0.10f, -0.50f, 0.25f), within(ICheekboneWide, -0.10f, -0.50f, 0.30f), within(IEyeSlant, 0.0f, -0.25f, 0.25f);
-    if (she) f.shape[IJawWide] -= 0.10f, f.shape[IUpperLip] += 0.20f, f.shape[ILowerLip] += 0.15f, f.shape[INoseWide] -= 0.10f;
+    if (she) f.shape[IJawWide] -= 0.10f, f.shape[INoseWide] -= 0.10f;
+    if (she) within(IChinOut, 0.15f, -0.10f, 0.50f);      // (a retiring chin makes any mouth stand out)
+    if (!she) within(IMouthOut, -0.35f, -0.65f, -0.10f), within(IUpperLip, 0.0f, -0.30f, 0.25f), within(ILowerLip, 0.05f, -0.20f, 0.35f);
+    if (she) {
+        // a woman's mouth, after the lip atlas: one of its forms, lying back and at rest, never thrust out
+        struct Lips { float upper, lower, wide, cupid, curve; };
+        static const Lips forms[8] = {
+            {-0.15f, -0.05f, 0.25f, 0.60f, 0.15f},      // a defined bow
+            {-0.60f, -0.30f, 0.60f, 0.20f, 0.20f},      // wide and thin
+            {0.10f, 0.20f, 0.05f, 0.40f, 0.15f},        // full and rounded
+            {-0.35f, -0.25f, -0.05f, 0.40f, 0.10f},     // small and tapered
+            {-0.35f, -0.25f, 0.35f, -0.30f, 0.05f},     // a flat bow, straight above
+            {-0.30f, 0.25f, 0.25f, 0.20f, -0.12f},      // the lower lip the heavier
+            {-0.25f, 0.15f, 0.20f, 0.10f, 0.00f},       // the lower lip forward
+            {-0.45f, -0.20f, 0.40f, 0.05f, 0.05f},      // broad and straight
+        };
+        const Lips& l = forms[(seed * 0x9e3779b97f4a7c15ull >> 40) % 8];
+        const auto set = [&f](int k, float v) { float& q = f.shape[static_cast<std::size_t>(k)]; q = v + 0.12f * q; };
+        set(IUpperLip, l.upper + 0.06f), set(ILowerLip, l.lower + 0.08f), set(IMouthWide, l.wide), set(ICupid, l.cupid), set(IMouthCurve, l.curve), set(IMouthOut, -0.90f), set(IPhiltrum, -0.05f);
+    }
     if (she) f.shape[INoseLong] = 0.35f * f.shape[INoseLong] - 0.15f;      // (women's noses vary less in length, about a shorter one)
     f.shape[IFolds] = age > 0.5f ? (age - 0.5f) * 1.6f + 0.2f * about() : 0.15f * about();
     f.shape[IChinDimple] = dice.range(0.0f, 1.0f) < 0.12f ? dice.range(0.3f, 0.9f) : 0.0f;
@@ -86,7 +105,7 @@ Face faceOfSeed(std::uint64_t seed, bool she, float age, float child, int type) 
     f.hair = mc::lerp(f.hair, {0.36f, 0.34f, 0.31f}, grey);
     f.rough = 0.55f + 0.08f * about(), f.detail = std::clamp(0.30f + 0.55f * age + 0.15f * about(), 0.0f, 1.0f);
     f.freckles = dice.range(0.0f, 1.0f) < 0.16f && tone < 0.3f ? dice.range(0.3f, 1.0f) : 0.0f;
-    f.blush = std::clamp(0.45f + 0.35f * about() + 0.25f * child, 0.0f, 1.0f), f.lips = std::clamp((she ? 0.70f : 0.40f) + 0.20f * about() - 0.20f * age, 0.0f, 1.0f);
+    f.blush = std::clamp(0.45f + 0.35f * about() + 0.25f * child, 0.0f, 1.0f), f.lips = std::clamp((she ? 0.44f : 0.40f) + 0.16f * about() - 0.20f * age, 0.0f, 1.0f);
     f.brows = std::clamp((she ? 0.35f : 0.65f) + 0.30f * about() - 0.25f * child, 0.05f, 1.0f), f.lashes = std::clamp((she ? 0.80f : 0.45f) - 0.30f * age + 0.15f * about(), 0.0f, 1.0f);
     f.shaved = she || child > 0.5f ? 0.0f : std::clamp(0.40f + 0.45f * about(), 0.0f, 1.0f);
     f.bound();
