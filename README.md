@@ -4,7 +4,7 @@ A Windows screensaver, and the beginning of a game: the Ukrainian countryside of
 lives as it always did. An old man walks a road by a misty sea with a machine on four legs beside him; over the water hangs a stone city.
 The road comes back to where it began after 26 kilometres. Eight others leave it, and the land beyond them has no end: villages, fields, woods and rivers
 come into being as you walk toward them, and are the same when you return. Everything you see and hear is built by the program itself:
-no video, no recordings, no downloaded models or textures.
+no video, no recordings, no downloaded textures, and one downloaded model: the people's heads are made from GNM Head by Google (see License).
 
 `NovyLany.scr` and `NovyLany.exe` are the same single file, with one difference: **the `.exe` has sound, the `.scr` is silent.**
 
@@ -60,6 +60,8 @@ The result is `build\NovyLany.exe` and `build\NovyLany.scr`.
 | [docs/WORLD-PLAN.md](docs/WORLD-PLAN.md) | the plan, and what of it is done |
 | [docs/WORLD-RULES.md](docs/WORLD-RULES.md) | rules for a countryside that looks natural |
 | [docs/FACES.md](docs/FACES.md) | how faces are made, and the Face Laboratory (`NovyLany.exe --lab`) |
+| [docs/NECK.md](docs/NECK.md) | necks, their joints and checks |
+| `tools/faces.cpp` | checks faces, embroidery and necks |
 
 ## License
 

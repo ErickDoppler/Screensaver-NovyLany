@@ -1,0 +1,10 @@
+ok    man of 30    neck 392 mm round (ANSUR II or child survey: 385 +- 20)
+ok    woman of 30  neck 329 mm round (ANSUR II or child survey: 322 +- 20)
+ok    child of 8   neck 257 mm round (ANSUR II or child survey: 270 +- 25)
+ok    600 necks: 1 with any triangle turned over, the worst has 1
+ok    same number, same neck; saved and read back unchanged
+ok    the head is lowered 29 mm at most (the neck's skin folds beyond about 45)
+ok    at rest the neck's bone and the head's are one
+ok    a turn of 57 degrees: 26 of it below the skull joint, 57 in all
+      a neck's measures: 0.01 microseconds each (once for a person a frame)
+0 failed

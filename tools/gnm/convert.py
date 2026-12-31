@@ -457,7 +457,7 @@ def identity_deltas():
     out += likeness_deltas()
     assert len(out) == N_IDENTITY, len(out)
     # the foot of the neck stays where the collar is, whatever the head is like: no shape moves it
-    held = [smooth(-0.182, -0.104, base[k][1]) if NECK_EDITS else 1.0 for k in range(len(base))]
+    held = [smooth(-0.182, -0.104, base[k][1]) if NECK_EDITS else smooth(-0.176, -0.118, base[k][1]) for k in range(len(base))]      # (or a face's shape drags the chest about and turns it over)
     out = [[(p[0] * neck_fit[k][0] * held[k], p[1] * held[k], p[2] * neck_fit[k][1] * held[k]) for k, p in enumerate(d)] for d in out]
     return out
 
@@ -1127,7 +1127,7 @@ def main():
         f.write(array.array('i', tw).tobytes())
         for t in (near, lod1, lod2):
             f.write(array.array('I', [i for tri in t for i in tri]).tobytes())
-        f.write(array.array('i', mark).tobytes())
+        f.write(array.array('i', [k + more if k >= n else k for k in mark]).tobytes())      # (the eyes' middles stand after the chest's corners)
         for t, d in enumerate(ident + expr + necks):
             # the two eye middles go with their ends
             s = t
