@@ -778,31 +778,33 @@ struct Plaiter {
     // The Cossack's forelock (oseledets): loose, never a plait at the back. Rooted in a long patch on top, drawn forward and aside
     // over the temple, then hanging free beside the face with its end turned in. side: +1 the man's right; low: where it ends
     void forelock(float side, float low) {
-        const int n = form == 0 ? 420 : 100;
+        const int n = form == 0 ? 460 : 110;
         for (int k = 0; k < n; ++k) {
-            const int c = k % 13;      // it falls in strands that part from one another lower down
-            const float co = odd(c, 11) - 0.5f, cq = odd(c, 12) - 0.5f, o = odd(k, 1) - 0.5f, q = odd(k, 2) - 0.5f, along = odd(k, 3), in = odd(k, 6);
+            const int c = k % 8;      // eight strands, each going its own way, with air between them
+            const bool stray = k % 19 == 0;      // and single hairs that have got loose of them
+            const float co = (static_cast<float>(c) + 0.5f) / 8.0f - 0.5f, cq = odd(c, 12) - 0.5f, o = odd(k, 1) - 0.5f, q = odd(k, 2) - 0.5f, along = odd(k, 3), in = odd(k, 6);
+            const float loose = stray ? 0.012f : 0.0f, sx = loose * (odd(k, 21) - 0.5f), sz = loose * 1.6f * (odd(k, 22) - 0.5f);
             const Vec3 root{o * 0.68f, 1.0f, lerp(-0.52f, 0.36f, along)};      // (the front of the patch stands back from the brow)
-            std::vector<Knot> way = hug({root, {side * 0.18f + o * 0.46f, 0.96f, lerp(-0.66f, -0.10f, along)}, {side * (0.34f + 0.16f * co) + o * 0.10f, 0.70f, -0.86f + cq * 0.20f + q * 0.06f}, {side * (0.70f + 0.06f * co), 0.46f + cq * 0.16f, -0.70f + co * 0.34f + q * 0.08f}},
-                                        {0.0004f, 0.0040f + 0.0125f * in, 0.0055f + 0.0125f * in, 0.0045f + 0.0095f * in});
-            // hanging, the strands close upon one another and end in a single point, turned in toward the mouth
-            const float x = 0.076f + 0.015f * in, z = -0.052f + co * 0.042f + q * 0.006f, wave = 0.0050f * std::sin(tau * odd(c, 14));
-            const Vec3 tip{0.067f + 0.0016f * q, low + 0.010f * odd(k, 4) * odd(k, 4), -0.068f + 0.0016f * o};
+            std::vector<Knot> way = hug({root, {side * 0.18f + o * 0.36f + co * 0.16f, 0.96f, lerp(-0.66f, -0.10f, along)}, {side * (0.36f + 0.22f * cq) + o * 0.06f, 0.70f, -0.82f + co * 0.46f + q * 0.04f}, {side * (0.70f + 0.08f * cq), 0.46f + cq * 0.20f, -0.66f + co * 0.62f + q * 0.05f}},
+                                        {0.0004f, 0.0050f + 0.0140f * in + loose * 0.4f, 0.0070f + 0.0140f * in + loose * 0.6f, 0.0050f + 0.0100f * in + loose * 0.5f});
+            // hanging, each strand closes upon itself to a point; one in eight goes furthest, to the fine curled end
+            const float x = 0.076f + 0.013f * in + 0.008f * odd(c, 23) + sx, z = -0.050f + co * 0.070f + q * 0.004f + sz, wave = (0.0045f + 0.004f * odd(c, 24)) * std::sin(tau * odd(c, 14));
+            const float reach = c == 2 ? 1.0f : 0.45f + 0.45f * odd(c, 25);
+            const Vec3 tip{0.068f + 0.010f * odd(c, 26) + 0.0014f * q + sx, lerp(0.022f, low, reach) + 0.008f * odd(k, 4) * odd(k, 4), -0.066f + co * 0.034f + 0.0014f * o + sz};
             const auto free_ = [&](Vec3 own, float closed, float y) {
                 const Vec3 p = lerp(own, Vec3{tip.x, y, tip.z}, closed);
                 way.push_back({{side * p.x, y, p.z}, normalize(Vec3{side, 0.15f, -0.4f})});
             };
             free_({x + 0.002f, 0.0f, z}, 0.0f, 0.022f + q * 0.008f);
-            free_({x + wave + 0.006f * (odd(k, 17) - 0.5f), 0.0f, z - 0.006f + 0.014f * (odd(k, 18) - 0.5f)}, 0.26f, lerp(0.022f, tip.y, 0.45f));
-            free_({x - 0.002f - wave + 0.004f * (odd(k, 19) - 0.5f), 0.0f, z - 0.012f - wave}, 0.66f, lerp(0.022f, tip.y, 0.80f));
-            // (each stops at its own place: many stop short, a few go on to make the fine curled end, so it comes to a point and not a knot)
-            if (k % 8 >= 3) free_(tip, 0.88f + 0.12f * odd(k, 8), lerp(0.022f, tip.y, 0.90f + 0.08f * odd(k, 9)));
-            if (k % 8 >= 6) free_(tip, 1.0f, tip.y);
-            if (k % 8 == 7) {
+            free_({x + wave + 0.005f * (odd(k, 17) - 0.5f), 0.0f, z - 0.006f + 0.008f * (odd(k, 18) - 0.5f)}, 0.22f, lerp(0.022f, tip.y, 0.45f));
+            free_({x - 0.002f - wave + 0.004f * (odd(k, 19) - 0.5f), 0.0f, z - 0.010f - wave}, 0.60f, lerp(0.022f, tip.y, 0.80f));
+            if (k % 7 >= 2) free_(tip, 0.90f + 0.10f * odd(k, 8), lerp(0.022f, tip.y, 0.90f + 0.08f * odd(k, 9)));
+            if (k % 7 >= 5) free_(tip, 1.0f, tip.y);
+            if (c == 2 && k % 7 == 6) {
                 way.push_back({{side * (tip.x - 0.005f), tip.y - 0.004f, tip.z - 0.005f}, normalize(Vec3{side, 0.15f, -0.4f})});
                 way.push_back({{side * (tip.x - 0.011f), tip.y + 0.001f, tip.z - 0.008f}, normalize(Vec3{side, 0.15f, -0.4f})});
             }
-            lock(way, 0.0013f, (0.74f + 0.36f * odd(c, 16)) * (0.86f + 0.28f * odd(k, 7)));
+            lock(way, stray ? 0.00045f : 0.0011f, (0.66f + 0.56f * odd(c, 16)) * (0.82f + 0.36f * odd(k, 7)));
         }
     }
 

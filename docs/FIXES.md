@@ -51,3 +51,16 @@ Report: "faces DIFFER / no skinny people / no skin on any face - just the color 
 - Looked at: bare heads from front, half, side (and back for the Cossacks), close-ups, one row of women in the street. Nano Banana not used.
 - Open: 7 of 256 seeds still fold a few triangles; forelock flatter and smoother than wet hair in the photos; thinness is mild on clothed
   bodies; plaits look blocky close up; men's thin-body row and walking not checked; frame rate not measured.
+
+## Faces that fail, noses, brows, thin bodies, forelock (2026-12-31, later)
+Standing rule from the user: always control results against references (`docs/images`, `docs/people`, the photos sent in chat).
+- Failing faces 26 -> 5 of 256 (3 nose projection, 1 folded, 1 stretched). Lips: likenesses and other measures may no longer press them thin.
+- Noses: the model's nose measures hardly differed, and drawn further they reshaped mouth and eyes. Replaced in head.cpp by sculpted local shapes.
+  Compared with the profiles in the lip and male haircut atlases.
+- Brows: per person length, spacing, height, arch, tail and weight; lower, on the ridge. Compared with the young-man, elder and blacksmith sheets.
+- Hands take the face's skin tone again; brows grey with the hair.
+- Thin people: narrower torso, limbs, shoulders and stance. Compared with the young-man sheet.
+- Forelock: eight separate strands of uneven length and stray hairs. Compared with the barber photo and the painting.
+- Restored after a wrong try: clamps and damping meant to remove East Asian eye forms narrowed the faces and did not remove them.
+- Open: some seeds still give East Asian eye forms (for example cast 0, face 333; the nose-tip and mouth settings carry it); faint shadow patches
+  on cheeks at middle distance; braids blocky close up; walking and frame rate not checked. Nano Banana not used.

@@ -712,7 +712,8 @@ struct World::Impl {
             for (int k = 0; k < kTrue; ++k) {
                 const float w = k == BHead || k == BNeck || k == BFootL || k == BFootR ? 1.0f : k == BHips || k == BBody || k >= BHemL ? h.broad : k == BForeL || k == BForeR ? 1.0f + 0.5f * (h.limbs - 1.0f) : h.limbs * (0.5f + 0.5f * h.broad);
                 if (headsOnly && !bare && k != BHead && k != BNeck) { Xf none; none.x = none.y = none.z = {0, 0, 0}, none.o = bone[BHead].point({0, -0.02f, 0.01f}), scene.bones.push_back(none); continue; }
-                scene.bones.push_back(bone[k] * grow(w, 1.0f, w) * f.back[static_cast<std::size_t>(k)]);
+                const float in = k == BHead || k == BNeck ? 1.0f : 1.0f + 0.45f * std::min(h.broad - 1.0f, 0.0f);      // (the thin are narrow in the shoulder and the stance too, not only about the middle)
+                scene.bones.push_back(grow(in, 1.0f, in) * bone[k] * grow(w, 1.0f, w) * f.back[static_cast<std::size_t>(k)]);
             }
             // after the bones: the head's rows (kThingVert reads them; 44 of four)
             float row[(kBones - kTrue) * 12] = {};
