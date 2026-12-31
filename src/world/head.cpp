@@ -102,13 +102,72 @@ void HeadShape::make() {
         std::vector<std::vector<std::uint32_t>> by(total);
         for (std::size_t k = 0; k + 2 < net[0].size(); k += 3) for (int e = 0; e < 3; ++e) by[net[0][k + static_cast<std::size_t>(e)]].push_back(net[0][k + static_cast<std::size_t>((e + 1) % 3)]);
         std::vector<Vec3> was;
-        for (std::size_t t = ILikeness; t < kIdentity; ++t) for (int pass = 0; pass < 30; ++pass) {
+        for (std::size_t t = ILikeness; t < kIdentity; ++t) for (int pass = 0; pass < 55; ++pass) {
             was = identity[t];
             for (std::size_t k = 0; k < total; ++k) {
                 if (by[k].empty()) continue;
                 Vec3 mean{0, 0, 0};
                 for (const std::uint32_t q : by[k]) mean = mean + was[q];
                 identity[t][k] = lerp(was[k], mean * (1.0f / static_cast<float>(by[k].size())), 0.6f);
+            }
+        }
+        // About the mouth, where the triangles are finest and folded soonest, the likenesses are smoothed further still.
+        {
+            const Vec3 m = (at[static_cast<std::size_t>(mark[LMouthL])] + at[static_cast<std::size_t>(mark[LMouthR])]) * 0.5f;
+            for (std::size_t t = 4; t < kIdentity; ++t) for (int pass = 0; pass < (t >= ILikeness ? 120 : t == IMouthWide || t == IMouthCurve || t == IMouthOut ? 25 : 0); ++pass) {
+                was = identity[t];
+                for (std::size_t k = 0; k < total; ++k) {
+                    if (by[k].empty() || length(at[k] - m) > 0.034f) continue;
+                    Vec3 mean{0, 0, 0};
+                    for (const std::uint32_t q : by[k]) mean = mean + was[q];
+                    identity[t][k] = lerp(was[k], mean * (1.0f / static_cast<float>(by[k].size())), 0.6f);
+                }
+            }
+        }
+        // The nose's measures are sculpted here, in place of the model's own: those hardly told one nose from another, and drawn further they
+        // pulled the mouth and eyes into other shapes. Each moves the nose alone. (-z is forward.)
+        {
+            const auto p = [&](int m) { return at[static_cast<std::size_t>(mark[static_cast<std::size_t>(m)])]; };
+            const Vec3 root = p(LNoseRoot), tip = p(LNoseTip), base = p(LNoseBase), lip = p(LLipUp);
+            const Vec3 bridge = lerp(root, tip, 0.55f);
+            const auto near_ = [](Vec3 v, Vec3 c, float r) { const float d = length(v - c) / r; return std::exp(-d * d * d * d); };
+            const auto soft = [](Vec3 v, Vec3 c, float r) { const float d = length(v - c) / r; return std::exp(-d * d); };
+            for (std::size_t t = INoseLong; t <= INostrilWide; ++t) identity[t].assign(total, Vec3{0, 0, 0});
+            for (std::size_t k = 0; k < total; ++k) {
+                const Vec3 v = at[k];
+                const float keep = smoothstep(0.003f, 0.012f, length(v - lip)), x = v.x - tip.x;
+                const float low = std::max(soft(v, tip, 0.015f), soft(v, base, 0.012f)) * keep;
+                const float wings = std::exp(-std::pow((v.y - base.y - 0.004f) / 0.011f, 2.0f) - std::pow(x / 0.022f, 4.0f)) * near_(v, tip, 0.030f) * keep;
+                identity[INoseLong][k] = Vec3{0, -0.0040f, 0} * low;
+                identity[INoseWide][k] = Vec3{x * 0.24f, 0, 0} * wings;
+                identity[IBridgeHigh][k] = Vec3{0, 0, -0.0026f} * soft(v, bridge, 0.012f);
+                identity[IBridgeCurve][k] = Vec3{0, 0, -0.0026f} * soft(v, lerp(root, tip, 0.42f), 0.0085f);
+                identity[ITipOut][k] = Vec3{0, 0, -0.0038f} * soft(v, tip, 0.013f) * keep;
+                identity[ITipWide][k] = Vec3{x * 0.30f, 0, 0} * soft(v, tip, 0.012f) * keep;
+                identity[ITipUp][k] = Vec3{0, 0.0022f, 0.0003f} * soft(v, tip, 0.012f) * keep;
+                identity[INostrilWide][k] = Vec3{(x < 0.0f ? -0.0018f : 0.0018f) * smoothstep(0.004f, 0.011f, std::abs(x)), 0, 0} * wings;
+                for (std::size_t t = INoseLong; t <= INostrilWide; ++t) identity[t][k] = identity[t][k] * (t == ITipUp ? 1.4f : 1.8f);
+            }
+        }
+        // Only its own measure presses the lips thin or spreads the jaw past the cheekbones; no likeness or other measure does: what it would do to either is taken back, about the
+        // places measured.
+        for (std::size_t t = 4; t < kIdentity; ++t) {
+            const auto place_ = [&](int m) { return static_cast<std::size_t>(mark[static_cast<std::size_t>(m)]); };
+            const auto about_ = [&](std::size_t c, Vec3 shift, float wide) {
+                const Vec3 o = at[c];
+                for (std::size_t k = 0; k < total; ++k) {
+                    if (corner[k].part >= 2) continue;
+                    const float r = length(at[k] - o) / wide;
+                    if (r < 2.5f) identity[t][k] = identity[t][k] + shift * std::exp(-r * r);
+                }
+            };
+            const std::size_t up = place_(LLipUp), low = place_(LLipLow);
+            const float thinned = identity[t][up].y - identity[t][low].y;
+            if (thinned < 0.0f && t != IUpperLip && t != ILowerLip) about_(up, {0, -0.5f * thinned, 0}, 0.006f), about_(low, {0, 0.5f * thinned, 0}, 0.006f);
+            for (int side = 0; side < 2; ++side) {
+                const std::size_t j = place_(side ? LJawR : LJawL), c = place_(side ? LBoneR : LBoneL);
+                const float out = at[j].x < 0.0f ? -1.0f : 1.0f, more = out * (identity[t][j].x - identity[t][c].x);
+                if (more > 0.0f && t != IJawWide && t != ICheekboneWide) about_(j, {-out * 0.6f * more, 0, 0}, 0.020f);
             }
         }
     }

@@ -66,7 +66,7 @@ Face faceOfSeed(std::uint64_t seed, bool she, float age, float child, int type) 
     for (const Part& p : kTypes[b]) f.shape[static_cast<std::size_t>(p.t)] += p.w * t;
     for (std::size_t k = 4; k < ILikeness; ++k) f.shape[k] = much * (0.95f * f.shape[k] + 1.30f * about());
     // whole likenesses: how GNM's own people differ, a standard deviation or so of each
-    for (std::size_t k = ILikeness; k < kIdentity; ++k) f.shape[k] = (child > 0.5f ? 0.45f : 0.65f) * dice.range(-1.0f, 1.0f);      // (flatly spread: each has its own, few lie in the middle)
+    for (std::size_t k = ILikeness; k < kIdentity; ++k) f.shape[k] = (child > 0.5f ? 0.45f : 0.60f) * dice.range(-1.0f, 1.0f);      // (flatly spread: each has its own, few lie in the middle)
     f.shape[IMouthCurve] *= 0.4f, f.shape[IEyeSize] *= 0.75f;
     // the people of this land: the bridge of the nose stands, the eyes lie in their sockets under open lids, the cheekbones are not broad and flat
     const auto within = [&f](int k, float lean, float lo, float hi) { float& v = f.shape[static_cast<std::size_t>(k)]; v = std::clamp(lean + 0.75f * v, lo, hi); };
@@ -74,7 +74,7 @@ Face faceOfSeed(std::uint64_t seed, bool she, float age, float child, int type) 
     within(ICheekboneOut, -0.10f, -0.70f, 0.45f), within(ICheekboneWide, -0.10f, -0.70f, 0.50f), within(IEyeSlant, 0.0f, -0.40f, 0.35f);
     if (she) f.shape[IJawWide] -= 0.10f, f.shape[INoseWide] -= 0.10f;
     if (she) within(IChinOut, 0.15f, -0.10f, 0.50f);      // (a retiring chin makes any mouth stand out)
-    if (!she) within(IMouthOut, -0.35f, -0.65f, -0.10f), within(IUpperLip, 0.0f, -0.30f, 0.25f), within(ILowerLip, 0.05f, -0.20f, 0.35f);
+    if (!she) within(IMouthOut, -0.30f, -0.50f, -0.10f), within(IUpperLip, 0.0f, -0.30f, 0.25f), within(ILowerLip, 0.05f, -0.20f, 0.35f);
     if (she) {
         // a woman's mouth, after the lip atlas: one of its forms, lying back and at rest, never thrust out
         struct Lips { float upper, lower, wide, cupid, curve; };
@@ -100,6 +100,8 @@ Face faceOfSeed(std::uint64_t seed, bool she, float age, float child, int type) 
     const float build = buildOf(seed) * (child > 0.5f ? 0.4f : 1.0f);
     f.shape[ICheekFull] += 0.75f * build, f.shape[ILowCheekFull] += 0.60f * build, f.shape[INeckThick] += 0.40f * build, f.shape[ICheekboneOut] -= 0.30f * build;
     f.shape[IHeadWide] += 0.25f * build, f.shape[IJawWide] += 0.20f * build, f.shape[ISocketDeep] -= 0.30f * build, f.shape[ITemples] += 0.30f * build;
+    // however they came by their mouth, it has lips to it
+    f.shape[IUpperLip] = std::max(f.shape[IUpperLip], -0.25f), f.shape[ILowerLip] = std::max(f.shape[ILowerLip], -0.05f);
     // no face is the same on both sides
     for (const int k : {IEyeSize, IEyeSlant, IUpperLid, IBrowHigh, ICheekFull, ICheekboneOut, IMouthCurve, IEarOut}) f.uneven[static_cast<std::size_t>(k)] = 0.11f * about();
     settle(f);
@@ -299,7 +301,7 @@ std::vector<Fault> lookOver(const HeadShape& h, const Face& f) {
         const float l = length(now), w = length(was);
         if (w < 4e-7f) continue;
         if (l < w * 0.02f) ++flat;
-        else if (dot(normalize(now), normalize(was)) < -0.3f) ++turned;
+        else if (dot(normalize(now), normalize(was)) < -0.3f) { ++turned; if (std::getenv("MC_FOLDS")) { const Vec3 m = (s.at[a] + s.at[b] + s.at[c]) * (1.0f / 3.0f); std::printf("fold %.3f %.3f %.3f part %d\n", m.x, m.y, m.z, h.corner[a].part); } }
         if (l > w * 4.0f) ++stretched;
     }
     for (const Vec3& v : s.at) if (!std::isfinite(v.x + v.y + v.z)) ++bad;

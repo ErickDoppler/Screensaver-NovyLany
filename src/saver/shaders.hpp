@@ -749,12 +749,17 @@ void main() {
                     c = mix(c, rose, 0.92 * lip), gloss = mix(gloss, 0.36, lip);
                     c *= 1.0 - 0.50 * exp(-pow((h.y - seam) / 0.00075, 2.0)) * smoothstep(0.30, 0.80, lip) * (1.0 - smoothstep(0.022, 0.027, x));      // where they part
                 }
-                if (part == 0 && h.z < -0.045 && h.y > 0.012 && h.y < 0.046) {      // the brows: hairs that run outward, thick at their beginning, thinning to the tail
-                    float s = (x - 0.0320) / 0.0245, arch = 0.0258 + 0.0014 * vPerson[3].x + 0.0042 * (1.0 - pow((s - 0.30) / 1.25, 2.0));
-                    float thick = mix(0.0022, 0.0046, vPerson[1].a) * (1.0 - 0.62 * smoothstep(-0.2, 1.0, s));
+                if (part == 0 && h.z < -0.045 && h.y > 0.008 && h.y < 0.052) {      // the brows: hairs that run outward, thick at their beginning, thinning to the tail
+                    // each person's own: how long, how far apart, how high, how arched and where, tail up or down, how heavy
+                    float pick = dot(vPerson[0].rgb, vec3(97.1, 161.3, 233.9)) + dot(vPerson[2].rgb, vec3(123.7, 71.9, 41.3)) + 37.7 * vPerson[3].x;
+                    vec4 q = fract(sin(pick + vec4(0.0, 1.9, 4.1, 6.3)) * 437.585), w_ = fract(sin(pick * 1.37 + vec4(2.7, 5.2, 7.9, 9.4)) * 251.317);
+                    float s = (x - mix(0.0292, 0.0352, q.y)) / (0.0245 * mix(0.82, 1.15, q.x)), peak = mix(-0.20, 0.70, w_.x);
+                    float man = step(0.001, vPerson[2].a);      // (after the reference sheets: a man's low, thick and nearly straight; a woman's finer and gently arched)
+                    float arch = 0.0224 - 0.0006 * man + mix(-0.0018, 0.0018, q.z) + mix(0.0008, mix(0.0054, 0.0036, man), q.w) * (1.0 - pow((s - peak) / 1.25, 2.0)) + mix(-0.0018, 0.0018, w_.y) * s;
+                    float thick = mix(0.0022, 0.0046, vPerson[1].a) * mix(mix(0.65, 1.10, w_.z), mix(0.90, 1.60, w_.z), man) * (1.0 - mix(0.30, 0.82, w_.w) * smoothstep(-0.2, 1.0, s));
                     float d = h.y - arch, body = (1.0 - smoothstep(thick * 0.45, thick * 1.15, abs(d))) * (1.0 - smoothstep(0.78, 1.05, abs(s))) * smoothstep(-1.05, -0.55, s);
                     float hairs = n3(vec3((x + d * 0.9) * 340.0, (d - (x - 0.030) * (0.55 - 0.60 * s)) * 2300.0, 2.0));
-                    c = mix(c, hair * 0.80, body * mix(0.72, smoothstep(0.30, 0.64, hairs) * 1.20, fine) * (0.68 + 0.32 * vPerson[1].a) * (0.65 + 0.70 * n3(vOwn * 260.0 + seed)));
+                    c = mix(c, hair * mix(0.80, 0.55, man) * vec3(1.14, 0.98, 0.82), body * mix(0.72 + 0.12 * man, smoothstep(0.30, 0.64, hairs) * 1.20, fine) * (0.68 + 0.32 * vPerson[1].a) * (0.65 + 0.70 * n3(vOwn * 260.0 + seed)));
                 }
                 c *= vTint.a;
                 through = 0.0;

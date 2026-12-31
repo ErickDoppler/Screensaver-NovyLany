@@ -719,14 +719,13 @@ struct World::Impl {
             const Vec3 tone[4] = {h.skin, h.hair, h.shirt, h.cloth};
             for (int k = 0; k < 4; ++k) row[k * 4] = tone[k].x, row[k * 4 + 1] = tone[k].y, row[k * 4 + 2] = tone[k].z;
             Face face = face_ ? *face_ : h.face;
-            if (!face_ && who) {      // one colour of hair for the head, its brows and stubble; one of skin for the face and the hands
-                const float grey = std::pow(mc::smoothstep(38.0f, 65.0f, 18.0f + 62.0f * f.age), 1.4f);
-                face.hair = mc::lerp(Vec3{f.locks.x * h.hair.x, f.locks.y * h.hair.y, f.locks.z * h.hair.z}, Vec3{0.36f, 0.34f, 0.31f}, grey);
-                row[0] = face.skin.x / std::max(f.skin.x, 0.01f), row[1] = face.skin.y / std::max(f.skin.y, 0.01f), row[2] = face.skin.z / std::max(f.skin.z, 0.01f);
-            }
             if (!face_) {
                 if (!who) face.woman = f.she ? 1.0f : 0.0f, face.age = f.age, face.child = f.child ? 1.0f : 0.0f, face.blush = 0.45f, face.lips = f.she ? 0.44f : 0.4f, face.brows = f.she ? 0.35f : 0.6f, face.lashes = f.she ? 0.8f : 0.45f, lany::settle(face), face.iris = f.iris;
                 face.skin = {f.skin.x * h.skin.x, f.skin.y * h.skin.y, f.skin.z * h.skin.z}, face.hair = {f.locks.x * h.hair.x, f.locks.y * h.hair.y, f.locks.z * h.hair.z};
+                if (who) {      // the head's brows and stubble grey with the hair on it
+                    const float grey = std::pow(mc::smoothstep(38.0f, 65.0f, 18.0f + 62.0f * f.age), 1.4f);
+                    face.hair = mc::lerp(face.hair, Vec3{0.36f, 0.34f, 0.31f}, grey);
+                }
                 face.shaved = f.stubble;
                 face.shape[INoseLong] += 0.5f * f.nose, face.shape[INoseWide] += 0.35f * f.nose, face.shape[IJawWide] += 0.5f * f.jawed;
                 face.bound();
