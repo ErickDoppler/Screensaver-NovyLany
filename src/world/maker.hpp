@@ -13,6 +13,7 @@ using namespace sculpt;
 enum Stuff { SLinen = 0, SChest, SCuff, SSleeve, SApronHem, SPlaid, STweed, SLeather, SFloral, SShawl, SNeck, SHide, SDots };
 enum Top { Shirt, Vest, FurVest, Jacket, Coat };
 enum Hat { HNone, HCap, HPeaked, HFelt, HKerchief, HUnderChin, HKnitted, HPriest };
+enum Hairdo { NoDo, TwoBraids, Wreath, Crown, Tucked };      // the women's ways of wearing it (world/hairdo.hpp)
 enum Beard { Clean, Stubble, Short, Full };
 
 inline const Vec3 kLinen{0.375f, 0.318f, 0.232f}, kBoots{0.034f, 0.024f, 0.018f}, kBelt{0.075f, 0.036f, 0.018f}, kCream{0.385f, 0.318f, 0.215f}, kBrass{0.36f, 0.24f, 0.09f};
@@ -34,7 +35,8 @@ struct Who {
     bool belt = false, sash = false, beads = false, satchel = false, shawl = false, gloves = false;
     Vec3 shawlC{0.060f, 0.038f, 0.026f};
     float child = 0.0f, tall = 0.0f;                 // of the years of a small one; how tall exactly, in metres
-    bool braids = false, cross = false, pouches = false;
+    bool cross = false, pouches = false;
+    Hairdo hairdo = NoDo;
 };
 
 struct Ring { float y, x, z, at; };
@@ -327,11 +329,15 @@ struct Maker {
     // Where the hair begins, from the forehead round over the ear to the nape: by how far back a place is, the height at which hair shows.
     // Laid out on the head as drawn (ears at z 0.010 .. 0.037, their tops at y 0.008) and carried back by the refit into the measure hair is shaped in.
     float hairLine(float z) const {
+        // a woman's is parted and drawn back: a rounder forehead, over the tops of the ears, no locks before them
+        static const float drawn[13][2] = {{-0.081f, 0.063f}, {-0.062f, 0.061f}, {-0.042f, 0.046f}, {-0.025f, 0.031f}, {-0.011f, 0.018f}, {0.000f, 0.013f}, {0.008f, 0.014f},
+            {0.017f, 0.017f}, {0.029f, 0.014f}, {0.038f, -0.004f}, {0.049f, -0.026f}, {0.075f, -0.043f}, {0.095f, -0.045f}};
         static const float at[13][2] = {{-0.081f, 0.067f}, {-0.064f, 0.067f}, {-0.040f, 0.054f}, {-0.023f, 0.037f}, {-0.011f, -0.004f}, {0.000f, -0.006f}, {0.006f, 0.017f},
             {0.018f, 0.021f}, {0.031f, 0.017f}, {0.039f, 0.001f}, {0.049f, -0.024f}, {0.075f, -0.043f}, {0.095f, -0.045f}};
         int k = 0;
-        while (k < 11 && z > at[k + 1][0]) ++k;
-        const float y = lerp(at[k][1], at[k + 1][1], saturate((z - at[k][0]) / (at[k + 1][0] - at[k][0])));
+        const auto& use = w.she ? drawn : at;
+        while (k < 11 && z > use[k + 1][0]) ++k;
+        const float y = lerp(use[k][1], use[k + 1][1], saturate((z - use[k][0]) / (use[k + 1][0] - use[k][0])));
         return y - 0.013f + 0.007f * w.age * smoothstep(-0.020f, -0.060f, z);      // (the hair itself thins out to nothing below this; an old forehead is higher)
     }
     float hairThick(Vec3 h) const {      // how thick the hair stands there; below nought: none
@@ -339,10 +345,15 @@ struct Maker {
         float t = -0.02f;
         const auto more = [&t](float a) { t = std::max(t, a); };
         {   // on the head
-            const float line = hairLine(h.z);
+            float line = hairLine(h.z);
+            if (w.she && h.z < -0.030f) line += 0.016f * std::max(1.0f - x / 0.026f, 0.0f) - 0.011f * smoothstep(0.014f, 0.048f, x);      // (drawn aside from the parting: the forehead comes to a point)
             const float in = smoothstep(-0.003f, 0.030f, h.y - line);
             if (w.curls) { const float c = noise(h.x * 62.0f, h.y * 62.0f, h.z * 62.0f), b = noise(h.x * 30.0f + 4.0f, h.y * 30.0f, h.z * 30.0f); more(in > 0.0f ? -0.009f + in * (0.023f + 0.024f * c + 0.018f * b) : -0.02f); }
-            else more(in > 0.0f ? -0.008f + in * (0.017f + 0.0035f * strand) : -0.02f);
+            else if (w.she) {      // smooth, and parted down the middle
+                const float part = h.y > 0.045f && (h.z < 0.040f || w.hairdo == TwoBraids) ? 0.0085f * std::exp(-std::pow(h.x / 0.0042f, 2.0f)) : 0.0f;      // (and down the back too, between two plaits)
+                const float full = w.hat == HNone ? 0.0185f : h.y > 0.070f && h.z > -0.055f ? 0.0120f : 0.0165f;      // (flatter under a kerchief)
+                more(in > 0.0f ? -0.008f + in * (full + 0.0015f * strand) - part : -0.02f);
+            } else more(in > 0.0f ? -0.008f + in * (0.017f + 0.0035f * strand) : -0.02f);
         }
         if (h.z < 0.0f) {
             if (w.moustache) {
@@ -357,13 +368,6 @@ struct Maker {
             }
         }
         return t;
-    }
-    float braidAt(Vec3 h) const {
-        const float x = std::abs(h.x);
-        const Vec3 way[4] = {{0.064f, -0.045f, 0.034f}, {0.082f, -0.115f, 0.010f}, {0.086f, -0.205f, -0.090f}, {0.080f, w.child > 0.0f ? -0.27f : -0.360f, -0.128f}};
-        float best = 1.0f;
-        for (int k = 0; k < 3; ++k) best = std::min(best, cap({x, h.y, h.z}, way[k], way[k + 1], k ? 0.0145f : 0.0165f, k == 2 ? 0.0095f : 0.0145f));
-        return best - 0.0036f * std::sin(h.y * 210.0f + (x - 0.08f) * 150.0f);
     }
     float browThick(Vec3 h) const {
         const float x = std::abs(h.x), s = (x - 0.0325f) / 0.0215f;
@@ -632,9 +636,9 @@ struct Maker {
         hang(m, a, BHead);
         // hair, a moustache, a beard
         const bool covered = w.hat == HKerchief || w.hat == HUnderChin;
-        if (form < 2 || !covered || w.braids) onHead(m, Hair, {-0.13f, w.braids ? -0.385f : w.beard == Full ? -0.190f : -0.150f, -0.160f}, {0.13f, 0.165f, 0.150f}, [&](Vec3 h) { const float d = face(h), a0 = h.y < -0.150f ? 0.05f : d > 0.06f ? d - 0.045f : d - hairThick(h), a = w.beard == Full ? join(a0, ell(h - Vec3{0, -0.118f, -0.066f}, {0.0420f, 0.0520f, 0.0300f}) - 0.006f * (noise(h.x * 190.0f, h.y * 28.0f, h.z * 120.0f) - 0.5f) - 0.005f * (noise(h.x * 50.0f, 1.0f, h.z * 50.0f) - 0.5f), 0.016f) : a0; return w.braids ? std::min(a, braidAt(h)) : a; }, [&](Vec3 h, Vec3) {
+        if (form < 2 || !covered) onHead(m, Hair, {-0.13f, w.beard == Full ? -0.190f : -0.150f, -0.160f}, {0.13f, 0.165f, 0.150f}, [&](Vec3 h) { const float d = face(h), a0 = h.y < -0.150f ? 0.05f : d > 0.06f ? d - 0.045f : d - hairThick(h), a = w.beard == Full ? join(a0, ell(h - Vec3{0, -0.118f, -0.066f}, {0.0420f, 0.0520f, 0.0300f}) - 0.006f * (noise(h.x * 190.0f, h.y * 28.0f, h.z * 120.0f) - 0.5f) - 0.005f * (noise(h.x * 50.0f, 1.0f, h.z * 50.0f) - 0.5f), 0.016f) : a0; return a; }, [&](Vec3 h, Vec3) {
             Vec3 c = w.hair * (0.72f + 0.56f * noise(h.x * 210.0f, h.y * 38.0f, h.z * 110.0f));
-            if (w.age > 0.35f && w.age < 0.75f) c = lerp(c, kGrey, 0.55f * smoothstep(0.045f, 0.075f, std::abs(h.x)) * smoothstep(-0.03f, 0.0f, h.y) + 0.12f);
+            if (!w.she && w.age > 0.35f && w.age < 0.75f) c = lerp(c, kGrey, 0.55f * smoothstep(0.045f, 0.075f, std::abs(h.x)) * smoothstep(-0.03f, 0.0f, h.y) + 0.12f);
             return Paint{c, 0, 1.0f};
         }, w.curls ? 1.25f : 1.0f, true);
         if (w.hat != HNone) {

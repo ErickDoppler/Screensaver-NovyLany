@@ -5,6 +5,7 @@
 
 #include "world/ornament.hpp"
 #include "world/body.hpp"
+#include "world/hairdo.hpp"
 #include "world/head.hpp"
 #include "world/maker.hpp"
 
@@ -45,16 +46,16 @@ std::vector<Who> men() {
 std::vector<Who> women() {
     std::vector<Who> r;
     Who b;
-    b.she = true, b.hat = HKerchief, b.hatC = kCream, b.hatStuff = SLinen, b.shirt = SNeck, b.apron = 1, b.nose = 0.92f, b.jaw = 0.95f, b.skin = {0.51f, 0.295f, 0.205f};
+    b.she = true, b.hairdo = Tucked, b.hat = HKerchief, b.hatC = kCream, b.hatStuff = SLinen, b.shirt = SNeck, b.apron = 1, b.nose = 0.92f, b.jaw = 0.95f, b.skin = {0.51f, 0.295f, 0.205f};
     { Who w = b; w.age = 0.50f, w.top = Vest, w.topC = {0.066f, 0.040f, 0.029f}, w.beads = true, w.stout = 1.04f; r.push_back(w); }                                                                     // 0 the farmer
-    { Who w = b; w.age = 0.05f, w.hatC = {0.46f, 0.39f, 0.28f}, w.skirt = {0.022f, 0.025f, 0.034f}, w.skirtStuff = SDots, w.sash = true, w.shoes = true, w.wraps = true, w.boots = {0.052f, 0.034f, 0.024f}, w.skin = {0.55f, 0.325f, 0.230f}, w.stout = 0.95f; r.push_back(w); }   // 1 the young woman
+    { Who w = b; w.age = 0.05f, w.hat = HNone, w.hairdo = TwoBraids, w.hair = {0.050f, 0.028f, 0.016f}, w.skirt = {0.022f, 0.025f, 0.034f}, w.skirtStuff = SDots, w.sash = true, w.shoes = true, w.wraps = true, w.boots = {0.052f, 0.034f, 0.024f}, w.skin = {0.55f, 0.325f, 0.230f}, w.stout = 0.95f; r.push_back(w); }   // 1 the young woman
     { Who w = b; w.age = 1.0f, w.hair = kWhite, w.hatC = {0.42f, 0.32f, 0.18f}, w.hatStuff = SFloral, w.shawl = true, w.beads = true, w.skirt = {0.024f, 0.021f, 0.020f}, w.skirtStuff = STweed, w.shoes = true, w.boots = {0.036f, 0.024f, 0.017f}, w.stout = 1.08f; r.push_back(w); }   // 2 the grandmother
     { Who w = b; w.age = 0.50f, w.hatC = {0.42f, 0.345f, 0.24f}, w.apron = 2, w.apronStuff = SLinen, w.apronC = {0.27f, 0.21f, 0.135f}, w.skirt = {0.034f, 0.032f, 0.032f}, w.skirtStuff = STweed, w.gloves = true, w.shoes = true, w.stout = 1.08f, w.skin = {0.46f, 0.25f, 0.17f}; r.push_back(w); }   // 3 of the kitchen garden
-    { Who w = b; w.age = 0.40f, w.hatC = {0.44f, 0.37f, 0.27f}, w.apron = 2, w.apronStuff = SLinen, w.skirt = {0.050f, 0.038f, 0.034f}, w.skirtStuff = STweed, w.shoes = true; r.push_back(w); }                       // 4 at the market
+    { Who w = b; w.age = 0.40f, w.hat = HNone, w.hairdo = Crown, w.hair = {0.062f, 0.036f, 0.020f}, w.apron = 2, w.apronStuff = SLinen, w.skirt = {0.050f, 0.038f, 0.034f}, w.skirtStuff = STweed, w.shoes = true; r.push_back(w); }                       // 4 at the market
     { Who w = b; w.age = 1.0f, w.hair = kWhite, w.hat = HUnderChin, w.hatC = {0.150f, 0.095f, 0.055f}, w.hatStuff = SFloral, w.shawl = true, w.shawlC = {0.070f, 0.053f, 0.038f}, w.apronStuff = SLinen, w.apronC = {0.25f, 0.20f, 0.13f}, w.skirt = {0.050f, 0.028f, 0.024f}, w.skirtStuff = STweed, w.shoes = true, w.stout = 1.08f; r.push_back(w); }   // 5 she who sells herbs
     { Who w = b; w.age = 0.35f, w.hatC = {0.34f, 0.26f, 0.165f}, w.apron = 2, w.apronStuff = SLinen, w.apronC = {0.36f, 0.27f, 0.175f}, w.beads = true, w.skirt = {0.026f, 0.029f, 0.036f}, w.skirtStuff = SDots; r.push_back(w); }           // 6 the potter
-    { Who w = b; w.age = 0.0f, w.hair = {0.050f, 0.028f, 0.017f}, w.braids = true, w.hatC = {0.27f, 0.17f, 0.085f}, w.hatStuff = SFloral, w.sash = true, w.beads = true, w.shoes = true, w.boots = {0.052f, 0.029f, 0.019f}, w.skirt = {0.019f, 0.022f, 0.042f}, w.skin = {0.56f, 0.330f, 0.235f}, w.stout = 0.96f, w.tall = 1.65f; r.push_back(w); }   // 7 the young girl
-    { Who w = b; w.age = 0.0f, w.child = 1.0f, w.tall = 1.0f, w.hair = {0.170f, 0.098f, 0.048f}, w.braids = true, w.hatC = {0.44f, 0.38f, 0.28f}, w.sash = true, w.shoes = true, w.boots = {0.032f, 0.024f, 0.019f}, w.skirt = {0.055f, 0.045f, 0.039f}, w.skirtStuff = STweed, w.skin = {0.60f, 0.365f, 0.265f}, w.nose = 0.76f, w.jaw = 0.88f, w.cheeks = 1.18f, w.eyes = {0.075f, 0.050f, 0.030f}; r.push_back(w); }   // 8 the small girl
+    { Who w = b; w.age = 0.0f, w.hair = {0.050f, 0.028f, 0.017f}, w.hat = HNone, w.hairdo = Wreath, w.sash = true, w.beads = true, w.shoes = true, w.boots = {0.052f, 0.029f, 0.019f}, w.skirt = {0.019f, 0.022f, 0.042f}, w.skin = {0.56f, 0.330f, 0.235f}, w.stout = 0.96f, w.tall = 1.65f; r.push_back(w); }   // 7 the young girl
+    { Who w = b; w.age = 0.0f, w.child = 1.0f, w.tall = 1.0f, w.hair = {0.170f, 0.098f, 0.048f}, w.hat = HNone, w.hairdo = TwoBraids, w.sash = true, w.shoes = true, w.boots = {0.032f, 0.024f, 0.019f}, w.skirt = {0.055f, 0.045f, 0.039f}, w.skirtStuff = STweed, w.skin = {0.60f, 0.365f, 0.265f}, w.nose = 0.76f, w.jaw = 0.88f, w.cheeks = 1.18f, w.eyes = {0.075f, 0.050f, 0.030f}; r.push_back(w); }   // 8 the small girl
     static const float tall[7] = {1.66f, 1.65f, 1.57f, 1.65f, 1.66f, 1.56f, 1.64f};
     for (std::size_t k = 0; k < 7; ++k) r[k].tall = tall[k];
     return r;
@@ -70,7 +71,7 @@ Folk grownTo(const Maker& m, const Who& w) {
         leg = lerp(1.0f, 0.79f, w.child), head = lerp(1.0f, 1.36f, w.child), f.hip *= leg, f.legLong *= leg, f.child = true;
         for (float* e : {&f.hipWide, &f.wide}) *e *= 1.0f + 0.04f * w.child;
     }
-    if (w.tall > 0.0f) f.size = w.tall / (f.hip + f.neck + 0.270f * head), f.exact = w.child == 1.0f || (w.braids && w.child == 0.0f) || w.tall == 1.75f;
+    if (w.tall > 0.0f) f.size = w.tall / (f.hip + f.neck + 0.270f * head), f.exact = w.child == 1.0f || (w.hairdo == Wreath && w.child == 0.0f) || w.tall == 1.75f;
     f.she = w.she, f.age = w.age, f.face = m.N + 0.150f;
     f.back.resize(kTrue);
     for (int b = 0; b < kTrue; ++b) {
@@ -275,9 +276,9 @@ void makePeople(Library& l) {
                     const Vec3 way = facing[static_cast<std::size_t>(c)];
                     const float off = dot(to - head->at[static_cast<std::size_t>(c)], way);
                     to = to + way * (std::clamp(off, 0.0006f, 0.0055f) - off);
-                } else if (c >= 0 && v.mat == Hair && !(std::abs(to.x) > 0.079f && to.y < 0.012f && to.z > 0.0f)) {
+                } else if (c >= 0 && v.mat == Hair && !(std::abs(to.x) > 0.079f && to.y < 0.012f && to.z > 0.0f) && !(all[k].hat != HNone && to.y > 0.070f && to.z > -0.055f)) {      // (nor what a hat's crown covers)
                     // the hair on the skull: the refit is coarse and left patches of it inside the skin, so what should show is brought out to lie on it (not the ears)
-                    const float thick = Maker(all[k]).hairThick(p);
+                    const float thick = std::min(Maker(all[k]).hairThick(p), all[k].hat == HNone ? 1.0f : 0.0020f);      // (under a hat it lies close)
                     const Vec3 way = facing[static_cast<std::size_t>(c)];
                     const float off = dot(to - head->at[static_cast<std::size_t>(c)], way), least = std::min(thick, 0.0045f);
                     if (thick > 0.0005f && off < least && off > -0.020f) to = to + way * (least - off);
@@ -285,6 +286,7 @@ void makePeople(Library& l) {
                 v.at = to + Vec3{0, N + 0.150f, -0.012f};
                 if (c >= 0) v.corner = static_cast<std::uint16_t>(c + 1);
             }
+            hairdoOn(b, static_cast<int>(f), Maker(all[k]), all[k], *head, facing, near_);
             const std::uint32_t from = static_cast<std::uint32_t>(a.v.size());
             a.v.insert(a.v.end(), b.v.begin(), b.v.end());
             for (const std::uint32_t i : b.i) a.i.push_back(i + from);

@@ -1332,14 +1332,15 @@ struct World::Impl {
             const float near_ = num("MC_NEAR", 1.0f), step = num("MC_WIDE", 0.34f), high = num("MC_HIGH", 0.33f); const bool down = ones.size() > 2;      // many: a column to each; few: a row
             const Basis b = basisFromYawPitch(camYaw, camPitch);
             headsOnly = true;
-            for (std::size_t k = 0; k < ones.size(); ++k) for (int v = 0; v < 3; ++v) {
+            const bool back = std::getenv("MC_BACK") != nullptr;      // (a fourth view, from behind)
+            for (std::size_t k = 0; k < ones.size(); ++k) for (int v = 0; v < (back ? 4 : 3); ++v) {
                 const Folk& e = *all[static_cast<std::size_t>(std::clamp(ones[k].who, 0, static_cast<int>(all.size()) - 1))];
-                const float n = static_cast<float>(ones.size()), x = down ? (static_cast<float>(k) - 0.5f * (n - 1.0f)) * step : (static_cast<float>(v) - 1.0f) * step, u = down ? (1.0f - static_cast<float>(v)) * high : (0.5f * (n - 1.0f) - static_cast<float>(k)) * high;
+                const float n = static_cast<float>(ones.size()), x = down ? (static_cast<float>(k) - 0.5f * (n - 1.0f)) * step : (static_cast<float>(v) - 1.0f) * step, u = down ? ((back ? 1.5f : 1.0f) - static_cast<float>(v)) * high : (0.5f * (n - 1.0f) - static_cast<float>(k)) * high;
                 const Vec3 mid = Vec3{static_cast<float>(eye.x - scene.x), static_cast<float>(eyeY - scene.y), static_cast<float>(eye.z - scene.z)} + b.z * -near_ + b.x * x + b.y * u;
                 const HumanProfile h = humanOf(ones[k].seed, ones[k].who, e.she, e.age, e.child, e.exact);
                 std::array<float, kMoves> mv{}; if (const char* s = std::getenv("MC_MOVE")) for (int q = 0; q < static_cast<int>(kMoves) && *s; ++q) { char* z; mv[static_cast<std::size_t>(q)] = std::strtof(s, &z), s = *z == ',' ? z + 1 : z; }
                 Pose p; const float size = e.size * (e.exact ? 1.0f : 1.0f);
-                figure(e, at(mid - Vec3{0, e.face * size, 0}, camYaw + kPi + std::atan2(x, near_) + (v == 0 ? 0.0f : v == 1 ? 0.80f : 1.5708f) + num("MC_TURN", 0.0f)) * grow(size), p, {0.1f, 0.1f, 0.1f}, 0.1f, false, nullptr, ones[k].seed ? &h : nullptr, mv);
+                figure(e, at(mid - Vec3{0, e.face * size, 0}, camYaw + kPi + std::atan2(x, near_) + (v == 0 ? 0.0f : v == 1 ? 0.80f : v == 2 ? 1.5708f : 3.1416f) + num("MC_TURN", 0.0f)) * grow(size), p, {0.1f, 0.1f, 0.1f}, 0.1f, false, nullptr, ones[k].seed ? &h : nullptr, mv);
             }
             headsOnly = false;
         }
