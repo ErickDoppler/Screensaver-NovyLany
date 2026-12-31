@@ -12,7 +12,9 @@ All hair is drawn as many fine strands: locks over a thin dark middle, short hai
 Two plaits with ribbons; several plaits with a wreath of flowers; a plait laid round as a crown with a coil behind; a married woman's hair tucked under her kerchief.
 
 ## Men's cuts
-Parted crop (Pid Polku), bowl (Pid Makytru), deep bowl (Pid Horshchyk), shaved with a forelock (Oseledets), shaved with a tuft and long plait (Zaporozhets), swept front wave (Chub), curls (Kudriavyi), an elder's swept-back hair (Muzhytskyi).
+Parted crop (Pid Polku), bowl (Pid Makytru), deep bowl (Pid Horshchyk), shaved with a loose forelock swept to the right (Oseledets), or longer and to the left (Zaporozhets), swept front wave (Chub), curls (Kudriavyi), an elder's swept-back hair (Muzhytskyi).
+
+The forelock is never a plait down the back, which reads as another people's queue. It follows the user's photographs: rooted on top, swept forward over the front and hanging loose beside the face (`Plaiter::forelock`).
 
 ## Moustaches (men without beards)
 One growth from tip to tip, with loose hairs lying along it.

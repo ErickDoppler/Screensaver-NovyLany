@@ -24,11 +24,16 @@ Nano Banana was not used: the user's atlases covered the forms in question.
 | Plaits looked like flat woven blocks | Each strand is a bundle of 52 twisting hairs, full where it lies over and drawn in where it dives under | Crown, coil, wreath, two braids, Cossack side plait |
 | Hair under them looked like cloth | Combed hair by hair from the parting; the cap beneath is one even colour | Front, half, side, back |
 
+## 2026-12-31: Cossack forelock
+
+| Item | Result | Checked |
+|---|---|---|
+| The Zaporozhets braid down the back read as a foreign queue | Replaced by a broad loose lock after six reference photos and pictures, narrowing to a curled point; the atlas's braided form is not used | Front, half, side, back; both Cossacks |
+
 ## Open
 
 - Plaiting and combing add about 2.7 million triangles and 1 s of startup; frame rate not measured.
 - Some face numbers give a heavy, upturned-nosed face (seen: old woman, `25:9`).
-- The forelock (oseledets) reads as a thin strip from the front, weaker than the atlas.
 - The wave cut's front stands off like a flap.
 - A blue-grey sheen can show inside the bowl cut at the temple.
 - Not tested: walking and head turns with beards and braids, frame rate, far detail levels.
