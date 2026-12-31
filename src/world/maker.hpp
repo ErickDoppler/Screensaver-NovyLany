@@ -427,8 +427,14 @@ struct Maker {
             const float rib = 0.0012f * std::sin(a * 46.0f), shell = ell(h - Vec3{0, 0.040f, 0.012f}, {0.0870f, 0.1060f, 0.1070f}) + rib;
             return join(std::max(shell, 0.052f - h.y), std::max(ell(h - Vec3{0, 0.036f, 0.012f}, {0.0940f, 0.1060f, 0.1130f}) + rib, std::abs(h.y - 0.056f) - 0.017f), 0.006f);
         }
-        if (w.hat == HPriest)      // a skufia as on the priest's sheet: straight soft sides, a flat top
-            return std::max(disc(h - Vec3{0, 0.098f, 0.010f}, 0.0965f - 0.10f * std::max(h.y - 0.060f, 0.0f), 0.0450f, 0.012f), 0.056f - 0.10f * std::max(h.z, 0.0f) - h.y);
+        if (w.hat == HPriest) {      // a skufia as on the priest's sheet: deep, straight-sided, flat-topped, set back on an angle
+            const float z = h.z - 0.006f - 0.22f * std::max(h.y - 0.060f, 0.0f);      // (it leans back as it rises)
+            const float narrow = 1.0f - 0.80f * std::max(h.y - 0.075f, 0.0f);
+            const float round_ = (std::hypot(h.x / (0.0915f * narrow), z / (0.1080f * narrow)) - 1.0f) * 0.092f;
+            const float top = h.y - (0.133f - 0.24f * h.z);
+            const float wall = std::min(std::max(round_, top), 0.0f) + std::hypot(std::max(round_ + 0.010f, 0.0f), std::max(top + 0.010f, 0.0f)) - 0.010f;
+            return std::max(wall, 0.027f - 0.34f * h.z - h.y);      // the lower edge: half down the forehead, to the ears, lower behind
+        }
         if (w.hat == HFelt) {
             const float dent = 0.012f * std::exp(-std::pow(h.x / 0.020f, 2.0f)) * smoothstep(0.10f, 0.15f, h.y);
             float d = ell(h - Vec3{0, 0.080f, 0.008f}, {0.0890f, 0.0880f, 0.1040f}) + dent;

@@ -2,6 +2,8 @@
 
 The styles follow reference atlases of the village's people. The geometry is our own (`src/world/hairdo.hpp`), built on each head's surface.
 
+All hair is drawn as many fine strands: locks over a thin dark middle, short hairs over the close hair of the head, stubble on a shaved one. A lock or plait lies on the scalp from its root (`Plaiter::hug`).
+
 ## Colour and greying
 - Young hair runs from pale brown to jet black. Nobody is blonde.
 - Grey comes strand by strand: a first pale one about forty, all pale by sixty-five (`Maker::greyness`). Where strands lie too close to tell apart (beards, moustaches), the pale ones salt the colour (`Maker::salted`).

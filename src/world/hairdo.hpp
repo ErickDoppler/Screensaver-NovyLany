@@ -77,6 +77,62 @@ struct Plaiter {
     int strands_ = 0;
     void locks(float shade) { m.of(Hair, mk.salted(static_cast<float>(++strands_)) * shade), m.layer = 0; }
 
+    // A lock as it is seen: many fine hairs along one way, over a thin dark middle that keeps the skin from showing through.
+    // around: they lie on the surface of a round strand (a plait's), not spread across a flat lock
+    void fibres(const std::vector<Vec3>& p, const std::vector<float>& r, float shade, float flat, int count, bool around) {
+        const std::size_t n = p.size();
+        if (n < 2) return;
+        std::vector<Vec3> across(n), out(n);
+        for (std::size_t k = 0; k < n; ++k) {
+            const Vec3 f = normalize(p[std::min(k + 1, n - 1)] - p[k ? k - 1 : 0]), away = p[k] - centre();
+            out[k] = normalize(away - f * dot(away, f)), across[k] = cross(out[k], f);
+        }
+        std::vector<float> core = r;
+        for (float& x : core) x *= around ? 0.80f : 0.55f;
+        m.of(Hair, mk.salted(static_cast<float>(++strands_)) * (shade * 0.70f)), m.layer = 0;
+        m.tube(p, core, form == 0 ? 5 : 3, false, around ? 1.0f : flat * 0.7f);
+        const std::size_t step = n > 5 ? 2 : 1;
+        for (int s = 0; s < count; ++s) {
+            const int key = ++strands_ * 3 + s;
+            const float u = 2.0f * odd(key, 41) - 1.0f, v = odd(key, 42), a = tau * (static_cast<float>(s) + odd(key, 43)) / static_cast<float>(count), ph = tau * odd(key, 44);
+            const float fine = (form == 0 ? 0.00062f : 0.0012f) * (0.75f + 0.5f * odd(key, 45)), short_ = 0.82f + 0.30f * odd(key, 46);      // (no two end together)
+            std::vector<Vec3> q;
+            std::vector<float> t;
+            for (std::size_t k = 0;; k += step) {
+                const std::size_t i = std::min(k, n - 1);
+                const float along = static_cast<float>(i) / static_cast<float>(n - 1), wave = std::sin(along * 11.0f + ph) * 0.0009f;
+                const Vec3 o = around ? across[i] * (std::cos(a) * r[i] * 1.02f) + out[i] * (std::sin(a) * r[i] * 1.02f)
+                                      : across[i] * (u * r[i] * 1.20f + wave) + out[i] * (r[i] * flat * (0.4f + 0.9f * v) + 0.0004f);
+                q.push_back(p[i] + o), t.push_back(fine * (along > 0.75f ? 1.0f - 3.4f * (along - 0.75f) : 1.0f));
+                if (i == n - 1) break;
+            }
+            if (!around && q.size() > 2) q.back() = q[q.size() - 2] + (q.back() - q[q.size() - 2]) * short_;
+            m.of(Hair, mk.salted(static_cast<float>(key)) * (shade * (0.72f + 0.66f * odd(key, 47)))), m.layer = 0;
+            m.tube(q, t, 3, false);
+        }
+    }
+    // over the close hair of the head (which alone looks moulded): short fine hairs lying the way the cut is combed
+    void fuzz(Hairdo c) {
+        if (form == 2 || c == Oseledets || c == Zaporozhets) return;
+        const int n = form == 0 ? 2600 : 600;
+        const Vec3 top = onHair({0.05f, 1.0f, 0.30f}, 0.0f).at;
+        for (int k = 0; k < n; ++k) {
+            const float y = 1.0f - 1.60f * (static_cast<float>(k) + 0.5f) / static_cast<float>(n), a = 2.39996f * static_cast<float>(k), s = std::sqrt(1.0f - y * y);
+            const Knot q = onHair({std::sin(a) * s, y, -std::cos(a) * s}, 0.0f);
+            if (q.at.y < mk.hairLine(q.at.z) + 0.006f || (q.at.z < -0.055f && q.at.y < 0.066f + 0.016f * (odd(k, 9) - 0.5f)) || under(q.at)) continue;
+            Vec3 go = q.at - top;
+            if (w.she) go = {0.0f, -0.35f, 1.0f};
+            else if (c == Polka || c == Wave) go = {q.at.x > -0.031f ? 1.0f : -1.0f, -0.45f, -0.10f};
+            else if (c == Elder) go = go + Vec3{0.0f, -0.02f, 0.10f};
+            go = go + Vec3{odd(k, 51) - 0.5f, odd(k, 52) - 0.5f, odd(k, 53) - 0.5f} * (c == Curly ? 0.05f : 0.012f);
+            go = normalize(go - q.out * dot(go, q.out));
+            const float len = 0.016f + 0.018f * odd(k, 54), r = form == 0 ? 0.00065f : 0.0013f;
+            const Vec3 root = q.at - q.out * 0.0012f;
+            m.of(Hair, mk.salted(static_cast<float>(k) + 7000.0f) * (0.75f + 0.60f * odd(k, 55))), m.layer = 0;
+            m.tube({root, root + go * (len * 0.5f) + q.out * 0.0026f, root + go * len + q.out * 0.0016f}, {r, r * 0.8f, r * 0.12f}, 3, false);
+        }
+    }
+
     // Three strands, each crossing over to the middle in turn: across the way in one wave, in and out in a wave twice as quick.
     // wide: the half width of the plait; taper: what is left of it at its end
     void plait(const std::vector<Knot>& knots, float wide, float taper) {
@@ -97,8 +153,8 @@ struct Plaiter {
                 if (strands == 1) p.push_back(way[k].at), r.push_back(wide * 0.95f * thin);
                 else p.push_back(way[k].at + side * (wide * 0.56f * thin * std::sin(a)) + out * (wide * 0.26f * thin * std::sin(2.0f * a))), r.push_back(wide * 0.50f * thin);
             }
-            locks(0.84f + 0.13f * static_cast<float>(s));
-            m.tube(p, r, form == 0 ? 9 : form == 1 ? 6 : 4, true);
+            if (form == 2) locks(0.90f), m.tube(p, r, 4, true);
+            else fibres(p, r, 0.84f + 0.13f * static_cast<float>(s), 1.0f, form == 0 ? 16 : 6, true);
         }
     }
 
@@ -193,8 +249,7 @@ struct Plaiter {
             front(0.096f, low);
             plait(way, wide, 0.62f);
             const Vec3 end = way.back().at, down = normalize(end - way[way.size() - 2].at);
-            locks(0.92f);      // the loose end below the tie
-            m.tube({end, end + down * 0.030f, end + down * (0.075f * size)}, {wide * 0.55f, wide * 0.68f, 0.0015f}, form ? 5 : 9, true, 0.6f);
+            fibres({end, end + down * 0.022f, end + down * 0.040f, end + down * (0.058f * size), end + down * (0.078f * size)}, {wide * 0.55f, wide * 0.68f, wide * 0.56f, wide * 0.36f, 0.0015f}, 0.92f, 0.60f, form ? 8 : 26, false);      // the loose end below the tie
             ribbon(end, down, {0, 0, -1}, wide * 0.72f, tie);
         }
     }
@@ -235,7 +290,7 @@ struct Plaiter {
         const float r = lerp(lerp(at_(i, j), at_(i + 1, j), u), lerp(at_(i, j + 1), at_(i + 1, j + 1), u), v);
         return {centre() + d * (r + lift), d};
     }
-    bool under(Vec3 h) const { return w.hat != HNone && (w.hat == HPriest ? h.y > 0.056f && h.z > -0.115f : h.y > 0.058f && h.z > -0.070f); }      // (a hat or cap lies there)
+    bool under(Vec3 h) const { return w.hat != HNone && (w.hat == HPriest ? h.y > 0.028f - 0.30f * h.z : h.y > 0.058f && h.z > -0.070f); }      // (a hat or cap lies there)
     static float odd(int k, int salt) { const float x = std::sin(static_cast<float>(k * 127 + salt * 311)) * 43758.55f; return x - std::floor(x); }
 
     // one lock: a flat strand that thins to its end
@@ -247,8 +302,7 @@ struct Plaiter {
         if (way.size() < 2) return;
         std::vector<Vec3> p; std::vector<float> r;
         for (std::size_t k = 0; k < way.size(); ++k) { const float u = static_cast<float>(k) / static_cast<float>(way.size() - 1); p.push_back(way[k].at); r.push_back(thick * (u < 0.15f ? 0.55f + 3.0f * u : u > 0.6f ? 1.0f - 2.2f * (u - 0.6f) : 1.0f)); }
-        m.of(Hair, mk.strand(static_cast<float>(++strands_)) * shade), m.layer = 0;
-        m.tube(p, r, form == 0 ? 6 : 4, true, 0.30f);
+        fibres(p, r, shade, 0.30f, form == 0 ? 9 : 4, false);
     }
     // a lock combed from one direction to another, lying on the hair; bow: how far it swings aside on the way
     void comb(Vec3 from, Vec3 to, float lift, float bow, float thick, float shade, float crest = 0.0f) {
@@ -272,15 +326,65 @@ struct Plaiter {
     void shaved() {
         const auto& t = head.net[static_cast<std::size_t>(form)];
         std::vector<int> at_(head.at.size(), -1);
-        m.of(Plain, w.skin * 0.55f + w.hair * 0.30f), m.layer = 0;
+        const Vec3 dense = w.skin * 0.66f + w.hair * 0.22f;
+        // how thick the stubble grows at a place: thinning out to bare skin at the hair's line and about the ears
+        const auto grows = [&](Vec3 h) {
+            float c = smoothstep(-0.008f, 0.022f, h.y - (mk.hairLine(h.z) + 0.010f));
+            if (h.z > -0.010f) c *= 1.0f - smoothstep(0.068f, 0.076f, std::abs(h.x)) * smoothstep(0.030f, 0.012f, h.y);
+            return c;
+        };
         const auto vert = [&](std::uint32_t c) {
-            if (at_[c] < 0) at_[c] = static_cast<int>(m.put(head.at[c] + facing[c] * 0.0007f, facing[c], head.at[c].x, head.at[c].y));
+            if (at_[c] < 0) {
+                const Vec3 h = head.at[c];
+                const float g = grows(h);
+                m.of(Plain, lerp(w.skin * 0.90f, dense, g) * (0.93f + 0.14f * noise(h.x * 600.0f, h.y * 600.0f, h.z * 600.0f))), m.layer = 0;
+                at_[c] = static_cast<int>(m.put(h + facing[c] * (0.0004f * g - 0.0001f), facing[c], h.x, h.y));
+                m.v.back().corner = static_cast<std::uint16_t>(c + 1);
+            }
             return static_cast<std::uint32_t>(at_[c]);
         };
         for (std::size_t k = 0; k + 2 < t.size(); k += 3) {
-            bool all = true;
-            for (int e = 0; e < 3; ++e) { const std::uint32_t c = t[k + static_cast<std::size_t>(e)]; const Vec3 h = head.at[c]; all = all && head.corner[c].part == 0 && h.y > mk.hairLine(h.z) + 0.012f && !(std::abs(h.x) > 0.074f && h.y < 0.016f && h.z > 0.0f); }
-            if (all) m.tri(vert(t[k]), vert(t[k + 1]), vert(t[k + 2]));
+            bool skin = true, any = false;
+            for (int e = 0; e < 3; ++e) { const std::uint32_t c = t[k + static_cast<std::size_t>(e)]; skin = skin && head.corner[c].part == 0; any = any || (skin && grows(head.at[c]) > 0.0f); }
+            if (skin && any) m.tri(vert(t[k]), vert(t[k + 1]), vert(t[k + 2]));
+        }
+        if (form != 0) return;
+        const auto& fine = head.net[0];
+        float due = 0.0f;
+        int n = 0;
+        for (std::size_t k = 0; k + 2 < fine.size(); k += 3) {
+            const std::uint32_t i = fine[k], j = fine[k + 1], l = fine[k + 2];
+            if (head.corner[i].part != 0 || head.corner[j].part != 0 || head.corner[l].part != 0 || grows((head.at[i] + head.at[j] + head.at[l]) / 3.0f) < 0.03f) continue;
+            due += 0.5f * length(cross(head.at[j] - head.at[i], head.at[l] - head.at[i]));
+            while (due > 1.0f / 90000.0f) {
+                due -= 1.0f / 90000.0f, ++n;
+                float u = odd(n, 61), v = odd(n, 62);
+                if (u + v > 1.0f) u = 1.0f - u, v = 1.0f - v;
+                const Vec3 root = head.at[i] * (1.0f - u - v) + head.at[j] * u + head.at[l] * v, out = normalize(facing[i] + facing[j] + facing[l]);
+                if (odd(n, 63) > grows(root)) continue;
+                const Vec3 back = Vec3{0.0f, -0.4f, 1.0f} - out * dot(Vec3{0.0f, -0.4f, 1.0f}, out), go = normalize(normalize(back) + out * 0.7f);
+                m.of(Hair, mk.salted(static_cast<float>(n + 9000)) * (0.9f + 0.6f * odd(n, 64))), m.layer = 0;
+                m.tube({root - out * 0.0004f, root + go * (0.0024f + 0.0018f * odd(n, 65))}, {0.00028f, 0.00006f}, 3, false);
+            }
+        }
+    }
+    // a way that stays on the head: from place to place round it, never cutting across the air
+    std::vector<Knot> hug(const std::vector<Vec3>& way, const std::vector<float>& lift) const {
+        std::vector<Knot> out;
+        for (std::size_t k = 0; k + 1 < way.size(); ++k) for (int q = 0; q < 4 || (k + 2 == way.size() && q == 4); ++q) {
+            const float u = static_cast<float>(q) / 4.0f;
+            out.push_back(onSkull(lerp(normalize(way[k]), normalize(way[k + 1]), u), lerp(lift[k], lift[k + 1], u)));
+        }
+        return out;
+    }
+    // the short thick growth about the root of a lock or a plait, leaning the way it is drawn
+    void tuft(Vec3 where, Vec3 toward, int count) {
+        for (int k = 0; k < count; ++k) {
+            const float a = tau * odd(k, 71), r = 0.20f * std::sqrt(odd(k, 72));
+            const Vec3 d = normalize(where) + Vec3{std::cos(a) * r, 0.0f, std::sin(a) * r};
+            const Knot q = onSkull(d, -0.0006f), lean = onSkull(lerp(normalize(d), normalize(toward), 0.30f), 0.0050f);
+            m.of(Hair, mk.salted(static_cast<float>(k + 9500)) * (0.75f + 0.5f * odd(k, 73))), m.layer = 0;
+            m.tube({q.at, lerp(q.at, lean.at, 0.5f) + q.out * 0.0025f, lean.at}, {0.0007f, 0.0006f, 0.0001f}, 3, false);
         }
     }
     // ---- the face's hair ----
@@ -521,25 +625,24 @@ struct Plaiter {
     }
     void curls() {
         if (form == 2) return;
-        const int n = form == 0 ? 520 : 240;
+        const int n = form == 0 ? 340 : 170;
         for (int k = 0; k < n; ++k) {
             const float y = 1.0f - 1.55f * (static_cast<float>(k) + 0.5f) / static_cast<float>(n), a = 2.39996f * static_cast<float>(k), c = std::sqrt(1.0f - y * y);
             const Knot q = onHair({std::sin(a) * c, y, -std::cos(a) * c}, -0.001f);
-            if (q.at.y < mk.hairLine(q.at.z) + 0.010f || (q.at.z < -0.055f && q.at.y < 0.066f) || under(q.at)) continue;
+            if (q.at.y < mk.hairLine(q.at.z) + 0.010f || (q.at.z < -0.055f && q.at.y < 0.066f + 0.016f * (odd(k, 9) - 0.5f)) || under(q.at)) continue;
             const Vec3 n_ = q.out, down = normalize(Vec3{0, -1, 0.15f} - n_ * dot(Vec3{0, -1, 0.15f}, n_) + Vec3{odd(k, 4) - 0.5f, 0, odd(k, 5) - 0.5f} * 0.9f), side = cross(n_, down);
-            const float big = 0.0062f + 0.0040f * odd(k, 6), ph = tau * odd(k, 7);
+            const float big = 0.0085f + 0.0045f * odd(k, 6), ph = tau * odd(k, 7);
             std::vector<Vec3> p; std::vector<float> r;
-            const int steps = form == 0 ? 10 : 6;
-            for (int i = 0; i <= steps; ++i) { const float u = static_cast<float>(i) / static_cast<float>(steps), t = tau * 0.95f * u + ph; p.push_back(q.at + down * (0.042f * u - 0.012f) + side * (big * std::sin(t)) + n_ * (big * 0.30f * (1.0f - std::cos(t)))); r.push_back((form == 0 ? 0.0042f : 0.0062f) * (1.0f - 0.72f * u)); }
-            m.of(Hair, mk.strand(static_cast<float>(k) + 0.25f) * (0.82f + 0.4f * odd(k, 8))), m.layer = 0;
-            m.tube(p, r, form == 0 ? 6 : 3, false, 0.45f);
+            const int steps = form == 0 ? 18 : 8;
+            for (int i = 0; i <= steps; ++i) { const float u = static_cast<float>(i) / static_cast<float>(steps), t = tau * 1.35f * u + ph; p.push_back(q.at + down * (0.042f * u - 0.012f) + side * (big * std::sin(t)) + n_ * (big * 0.30f * (1.0f - std::cos(t)))); r.push_back((form == 0 ? 0.0024f : 0.0050f) * (1.0f - 0.60f * u)); }
+            fibres(p, r, 0.82f + 0.4f * odd(k, 8), 0.60f, form == 0 ? 6 : 2, false);
         }
     }
 
     void men(Hairdo c) {
         if (c == Curly) { curls(); return; }
         if (form == 2) { if (c == Oseledets || c == Zaporozhets) shaved(); return; }
-        const int n = form == 0 ? 170 : 80;
+        const int n = form == 0 ? 130 : 70;
         const float thick = form == 0 ? 0.0058f : 0.0085f;
         const Vec3 crown_{0.006f, 1.0f, 0.35f};
         if (c == Bowl || c == DeepBowl) {      // all combed down from the crown to one even edge
@@ -569,22 +672,22 @@ struct Plaiter {
             }
         } else if (c == Oseledets) {      // the head shaved but for one long lock from the crown, swept over and hanging by the right cheek
             shaved();
-            for (int k = 0; k < 44; ++k) {
+            if (form == 0) tuft({0.0f, 1.0f, -0.28f}, {0.55f, 0.65f, -0.75f}, 260);
+            for (int k = 0; k < 40; ++k) {      // every hair of it rooted in one patch on the crown, lying on the head all the way down
                 const float o = odd(k, 1) - 0.5f, q = odd(k, 2) - 0.5f;
-                std::vector<Knot> way = {onSkull({o * 0.35f, 1.0f, 0.20f + q * 0.35f}, 0.001f), onSkull({0.10f + o * 0.35f, 1.0f, -0.40f + q * 0.25f}, 0.014f), onSkull({0.42f + o * 0.35f, 0.72f, -0.80f + q * 0.1f}, 0.012f),
-                    onSkull({0.66f + o * 0.35f, 0.36f + o * 0.30f, -0.85f}, 0.012f), onSkull({0.90f + o * 0.30f, 0.00f + o * 0.35f, -0.66f + q * 0.35f}, 0.012f), onSkull({0.85f + o * 0.30f, -0.55f - 0.5f * odd(k, 3), -0.55f + q * 0.45f}, 0.018f)};
-                lock(way, 0.0042f, 0.80f + 0.40f * odd(k, 4));
+                lock(hug({{o * 0.20f, 1.0f, -0.28f + q * 0.22f}, {0.25f + o * 0.30f, 0.92f, -0.62f + q * 0.15f}, {0.58f + o * 0.30f, 0.66f, -0.76f}, {0.82f + o * 0.22f, 0.36f + o * 0.25f, -0.66f + q * 0.2f},
+                          {0.94f, 0.06f + o * 0.30f, -0.50f + q * 0.3f}, {0.93f, -0.24f - 0.35f * odd(k, 3), -0.42f + q * 0.3f}}, {0.0002f, 0.0045f + 0.003f * odd(k, 5), 0.0050f, 0.0040f, 0.0030f, 0.0040f}), 0.0036f, 0.80f + 0.40f * odd(k, 4));
             }
         } else if (c == Zaporozhets) {      // shaved but for a tuft on the crown, plaited and brought round behind the left ear
             shaved();
-            for (int k = 0; k < 40; ++k) { const float a = tau * odd(k, 1), r = 0.20f * std::sqrt(odd(k, 2)); lock({onSkull({std::cos(a) * r, 1.0f, std::sin(a) * r + 0.1f}, 0.001f), onSkull({std::cos(a) * r * 0.5f - 0.12f, 1.0f, std::sin(a) * r * 0.5f + 0.06f}, 0.008f), onSkull({-0.30f, 0.96f, 0.10f}, 0.008f)}, 0.0030f, 0.75f + 0.4f * odd(k, 3)); }
+            if (form == 0) tuft({-0.08f, 1.0f, 0.12f}, {-0.60f, 0.80f, 0.20f}, 420);
         }
     }
     // the Zaporozhian's plait itself: it hangs, so it goes with the body below the neck
     void sidePlait() {
-        std::vector<Knot> way = {onSkull({-0.22f, 1.0f, 0.08f}, 0.008f), onSkull({-0.75f, 0.70f, 0.12f}, 0.008f), onSkull({-1.0f, 0.34f, 0.30f}, 0.009f), onSkull({-0.85f, -0.10f, 0.65f}, 0.010f)};
+        std::vector<Knot> way = hug({{-0.08f, 1.0f, 0.12f}, {-0.45f, 0.90f, 0.22f}, {-0.76f, 0.62f, 0.30f}, {-0.88f, 0.26f, 0.46f}, {-0.76f, -0.14f, 0.68f}}, {0.0010f, 0.0064f, 0.0066f, 0.0068f, 0.0070f});
         const auto hang_ = [&](float x, float y, float z) { const Vec3 p = clear({x, y, z}, 0.012f); way.push_back({p, normalize(Vec3{-0.6f, 0.1f, p.z < 0.0f ? -1.0f : 0.4f})}); };
-        hang_(-0.078f, -0.085f, 0.028f), hang_(-0.082f, -0.130f, -0.004f);
+        hang_(-0.066f, -0.070f, 0.048f), hang_(-0.066f, -0.120f, 0.030f);
         for (const float y : {mk.N - 0.060f, mk.N - 0.130f, mk.H + 0.30f}) { const Vec3 q = mk.front([&](Vec3 p) { return mk.outer(p); }, -0.090f, y); hang_(-0.090f, y - base().y, q.z - base().z - 0.008f); }
         plait(way, 0.0098f, 0.55f);
     }
@@ -621,11 +724,12 @@ template <class Near> void hairdoOn(Mesh& m, int form, const Maker& mk, const Wh
         p.hang(from, hangs);
     };
     const float size = w.child > 0.0f ? 0.82f : 1.0f;
-    if (!w.she) p.measure(m);
+    p.measure(m);
     const std::size_t from = m.v.size();
     if (!w.she) p.men(c);
     else if (c == TwoBraids) p.two(size, {0.36f, 0.022f, 0.026f});
     else p.crown(c == Wreath, size);
+    p.fuzz(c);
     seat(from, w.she);
     if (!w.she && (w.moustache || w.beard >= Short)) {
         const std::size_t chin = m.v.size();
