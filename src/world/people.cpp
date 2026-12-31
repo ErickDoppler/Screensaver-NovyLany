@@ -275,6 +275,12 @@ void makePeople(Library& l) {
                     const Vec3 way = facing[static_cast<std::size_t>(c)];
                     const float off = dot(to - head->at[static_cast<std::size_t>(c)], way);
                     to = to + way * (std::clamp(off, 0.0006f, 0.0055f) - off);
+                } else if (c >= 0 && v.mat == Hair && !(std::abs(to.x) > 0.079f && to.y < 0.012f && to.z > 0.0f)) {
+                    // the hair on the skull: the refit is coarse and left patches of it inside the skin, so what should show is brought out to lie on it (not the ears)
+                    const float thick = Maker(all[k]).hairThick(p);
+                    const Vec3 way = facing[static_cast<std::size_t>(c)];
+                    const float off = dot(to - head->at[static_cast<std::size_t>(c)], way), least = std::min(thick, 0.0045f);
+                    if (thick > 0.0005f && off < least && off > -0.020f) to = to + way * (least - off);
                 }
                 v.at = to + Vec3{0, N + 0.150f, -0.012f};
                 if (c >= 0) v.corner = static_cast<std::uint16_t>(c + 1);

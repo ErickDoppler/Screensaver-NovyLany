@@ -324,12 +324,22 @@ struct Maker {
         (void)a;
         return d * big;
     }
+    // Where the hair begins, from the forehead round over the ear to the nape: by how far back a place is, the height at which hair shows.
+    // Laid out on the head as drawn (ears at z 0.010 .. 0.037, their tops at y 0.008) and carried back by the refit into the measure hair is shaped in.
+    float hairLine(float z) const {
+        static const float at[13][2] = {{-0.081f, 0.067f}, {-0.064f, 0.067f}, {-0.040f, 0.054f}, {-0.023f, 0.037f}, {-0.011f, -0.004f}, {0.000f, -0.006f}, {0.006f, 0.017f},
+            {0.018f, 0.021f}, {0.031f, 0.017f}, {0.039f, 0.001f}, {0.049f, -0.024f}, {0.075f, -0.043f}, {0.095f, -0.045f}};
+        int k = 0;
+        while (k < 11 && z > at[k + 1][0]) ++k;
+        const float y = lerp(at[k][1], at[k + 1][1], saturate((z - at[k][0]) / (at[k + 1][0] - at[k][0])));
+        return y - 0.013f + 0.007f * w.age * smoothstep(-0.020f, -0.060f, z);      // (the hair itself thins out to nothing below this; an old forehead is higher)
+    }
     float hairThick(Vec3 h) const {      // how thick the hair stands there; below nought: none
         const float x = std::abs(h.x), strand = noise(h.x * 260.0f, h.y * 45.0f, h.z * 130.0f) - 0.5f;
         float t = -0.02f;
         const auto more = [&t](float a) { t = std::max(t, a); };
         {   // on the head
-            const float line = h.z < 0.002f ? lerp(0.084f + 0.010f * w.age, -0.004f, std::pow(smoothstep(-0.080f, -0.006f, h.z), 1.4f)) : h.z < 0.012f ? lerp(-0.004f, 0.030f, (h.z - 0.002f) / 0.010f) : h.z < 0.030f ? 0.030f : lerp(0.030f, -0.066f, smoothstep(0.030f, 0.062f, h.z));
+            const float line = hairLine(h.z);
             const float in = smoothstep(-0.003f, 0.030f, h.y - line);
             if (w.curls) { const float c = noise(h.x * 62.0f, h.y * 62.0f, h.z * 62.0f), b = noise(h.x * 30.0f + 4.0f, h.y * 30.0f, h.z * 30.0f); more(in > 0.0f ? -0.009f + in * (0.023f + 0.024f * c + 0.018f * b) : -0.02f); }
             else more(in > 0.0f ? -0.008f + in * (0.017f + 0.0035f * strand) : -0.02f);

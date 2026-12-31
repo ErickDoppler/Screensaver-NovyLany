@@ -110,7 +110,6 @@ On an RTX 3080 Ti at 1920 x 1080, with three people standing 1.9 m from the came
 - **Skin colour** comes from the shader; there are no photographic textures.
 - **Child measures** rest on weaker sources than the grown ones, and chin-to-breastbone length is not checked by number.
 - **Hands** were resized in the same work: by the code's dimensions they are 193 mm (men) and 176 mm (women) long against ANSUR II's 193 and 181. This is not yet checked on the built mesh.
-- **Hair** (an older fault, not the neck's): a notch shows above the ear and the hairline is high.
 
 ## Sources
 
