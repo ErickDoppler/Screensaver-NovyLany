@@ -80,9 +80,9 @@ Face faceOfSeed(std::uint64_t seed, bool she, float age, float child, int type) 
     f.skin = {f.skin.x * (1.0f + 0.03f * under), f.skin.y, f.skin.z * (1.0f - 0.07f * under)};
     static const Vec3 eyes[6] = {{0.055f, 0.028f, 0.012f}, {0.110f, 0.062f, 0.022f}, {0.135f, 0.115f, 0.045f}, {0.085f, 0.130f, 0.070f}, {0.130f, 0.170f, 0.200f}, {0.090f, 0.170f, 0.290f}};
     f.iris = eyes[tone > 0.42f ? dice.below(2) : dice.below(6)] * dice.range(0.85f, 1.15f);
-    static const Vec3 hairs[5] = {{0.014f, 0.010f, 0.008f}, {0.032f, 0.020f, 0.012f}, {0.080f, 0.046f, 0.024f}, {0.220f, 0.140f, 0.062f}, {0.150f, 0.060f, 0.022f}};
+    static const Vec3 hairs[5] = {{0.011f, 0.008f, 0.007f}, {0.024f, 0.016f, 0.011f}, {0.048f, 0.030f, 0.018f}, {0.075f, 0.047f, 0.027f}, {0.105f, 0.068f, 0.040f}};      // (from jet black to pale brown: no one here is fair)
     f.hair = hairs[tone > 0.42f ? dice.below(2) : dice.below(5)];
-    const float grey = std::clamp((age - 0.55f) / 0.30f + 0.15f * about(), 0.0f, 1.0f);
+    const float grey = std::pow(mc::smoothstep(38.0f, 65.0f, 18.0f + 62.0f * age + 4.0f * about()), 1.4f);      // (as the hair itself greys: from about forty, all of it by sixty-five)
     f.hair = mc::lerp(f.hair, {0.36f, 0.34f, 0.31f}, grey);
     f.rough = 0.55f + 0.08f * about(), f.detail = std::clamp(0.30f + 0.55f * age + 0.15f * about(), 0.0f, 1.0f);
     f.freckles = dice.range(0.0f, 1.0f) < 0.16f && tone < 0.3f ? dice.range(0.3f, 1.0f) : 0.0f;

@@ -61,6 +61,7 @@ The result is `build\NovyLany.exe` and `build\NovyLany.scr`.
 | [docs/WORLD-RULES.md](docs/WORLD-RULES.md) | rules for a countryside that looks natural |
 | [docs/FACES.md](docs/FACES.md) | how faces are made, and the Face Laboratory (`NovyLany.exe --lab`) |
 | [docs/NECK.md](docs/NECK.md) | necks, their joints and checks |
+| [docs/HAIR.md](docs/HAIR.md) | hair, moustaches and beards |
 | `tools/faces.cpp` | checks faces, embroidery and necks |
 
 ## License

@@ -1,5 +1,6 @@
 // The people of this land, shaped in the round after the sheets in docs/people: each one body in its clothes, with bones to bend it by.
 #include <atomic>
+#include <cstdlib>
 #include <thread>
 #include <unordered_map>
 
@@ -27,7 +28,7 @@ std::vector<Who> men() {
     { Who w; w.age = 0.75f, w.hair = kGrey, w.moustache = true, w.beard = Short, w.hat = HCap, w.hatC = {0.034f, 0.029f, 0.025f}, w.top = Coat, w.coatTo = 0.66f, w.topC = {0.075f, 0.058f, 0.040f}, w.shirt = SLinen, w.trousers = {0.030f, 0.030f, 0.032f}, w.nose = 1.12f; r.push_back(w); }   // 6 the fisherman
     { Who w; w.age = 0.60f, w.moustache = true, w.beard = Stubble, w.hat = HCap, w.hatC = {0.036f, 0.030f, 0.025f}, w.top = Coat, w.coatTo = 0.46f, w.topC = {0.070f, 0.050f, 0.034f}, w.belt = true, w.stout = 1.06f, w.nose = 1.12f, w.skin = {0.42f, 0.215f, 0.138f}; r.push_back(w); }   // 7 the chumak
     { Who w; w.age = 0.45f, w.moustache = true, w.hat = HPeaked, w.hatC = {0.024f, 0.026f, 0.034f}, w.top = Jacket, w.coatTo = 0.72f, w.topC = {0.026f, 0.029f, 0.042f}, w.satchel = true, w.boots = {0.026f, 0.024f, 0.022f}; r.push_back(w); }                       // 8 the postman
-    { Who w; w.age = 0.12f, w.hair = kDarkHair, w.curls = true, w.glasses = true, w.beard = Stubble, w.top = Jacket, w.coatTo = 0.52f, w.topC = {0.075f, 0.058f, 0.042f}, w.shirt = SLinen, w.shoes = true, w.boots = {0.029f, 0.021f, 0.015f}, w.trousers = {0.034f, 0.029f, 0.025f}, w.satchel = true, w.stout = 0.94f; r.push_back(w); }   // 9 the inventor
+    { Who w; w.age = 0.12f, w.hair = kDarkHair, w.hairdo = Curly, w.glasses = true, w.beard = Stubble, w.top = Jacket, w.coatTo = 0.52f, w.topC = {0.075f, 0.058f, 0.042f}, w.shirt = SLinen, w.shoes = true, w.boots = {0.029f, 0.021f, 0.015f}, w.trousers = {0.034f, 0.029f, 0.025f}, w.satchel = true, w.stout = 0.94f; r.push_back(w); }   // 9 the inventor
     { Who w; w.age = 0.40f, w.hair = kDarkHair, w.moustache = true, w.glasses = true, w.hat = HCap, w.hatC = {0.085f, 0.068f, 0.046f}, w.top = Jacket, w.coatTo = 0.72f, w.topC = {0.044f, 0.034f, 0.028f}, w.tie = true, w.shirt = SLinen, w.shirtC = {0.62f, 0.59f, 0.52f}, w.shoes = true, w.boots = {0.032f, 0.018f, 0.013f}, w.trousers = {0.035f, 0.028f, 0.024f}, w.stout = 0.96f; r.push_back(w); }   // 10 the teacher
     { Who w; w.age = 0.08f, w.hat = HCap, w.hatC = {0.110f, 0.082f, 0.052f}, w.shirt = SLinen, w.rolled = true, w.apron = 2, w.apronStuff = SLinen, w.apronC = {0.36f, 0.29f, 0.20f}; r.push_back(w); }                                                       // 11 the baker
     { Who w; w.age = 0.95f, w.hair = kGrey, w.moustache = true, w.hat = HCap, w.hatC = {0.120f, 0.090f, 0.058f}, w.shirt = SLinen, w.shirtC = {0.36f, 0.30f, 0.21f}, w.rolled = true, w.apron = 2, w.apronStuff = SLeather, w.apronC = {0.130f, 0.062f, 0.032f}, w.nose = 1.15f; r.push_back(w); }     // 12 the craftsman
@@ -40,6 +41,17 @@ std::vector<Who> men() {
     // how tall they stand: the grown man is the measure (docs/people/19-heights)
     static const float tall[14] = {1.78f, 1.79f, 1.80f, 1.70f, 1.68f, 1.76f, 1.74f, 1.80f, 1.77f, 1.76f, 1.77f, 1.76f, 1.74f, 1.28f};
     for (std::size_t k = 0; k < 14; ++k) r[k].tall = tall[k];
+    // how each wears his hair (the two atlases of men's cuts); those left alone have it parted
+    static const std::pair<int, Hairdo> cuts[] = {{1, Bowl}, {2, DeepBowl}, {3, Elder}, {4, Elder}, {5, Curly}, {6, Elder}, {7, Zaporozhets}, {11, Wave}, {12, Elder}, {13, DeepBowl}, {14, Curly}, {15, Bowl}, {16, Elder}, {17, Wave}, {18, Oseledets}};
+    for (const auto& [who, cut] : cuts) r[static_cast<std::size_t>(who)].hairdo = cut;
+    for (const int who : {1, 7, 11, 18}) r[static_cast<std::size_t>(who)].hat = HNone;      // (and some go bareheaded)
+    for (const int who : {7, 18}) r[static_cast<std::size_t>(who)].moustache = true, r[static_cast<std::size_t>(who)].beard = Stubble;
+    r[18].hair = kDarkHair;
+    r[2].vus = Cossack, r[2].moustache = true;      // (the atlas's long moustache of a farmer of fifty-five)
+    // the beards of the atlas
+    r[5].broda = Squared, r[6].broda = Village, r[3].broda = Village;
+    r[16].broda = Clerical, r[16].age = 0.72f, r[16].hair = kGrey;      // (the cleric of about sixty)
+    r[12].broda = Forked, r[12].beard = Full, r[12].moustache = true;      // (the craftsman's split beard)
     r[13].child = 0.45f, r[0].tunic = true, r[14].tunic = false, r[6].hat = HKnitted, r[6].hatC = {0.060f, 0.052f, 0.040f}, r[7].pouches = true;
     return r;
 }
@@ -55,7 +67,7 @@ std::vector<Who> women() {
     { Who w = b; w.age = 1.0f, w.hair = kWhite, w.hat = HUnderChin, w.hatC = {0.150f, 0.095f, 0.055f}, w.hatStuff = SFloral, w.shawl = true, w.shawlC = {0.070f, 0.053f, 0.038f}, w.apronStuff = SLinen, w.apronC = {0.25f, 0.20f, 0.13f}, w.skirt = {0.050f, 0.028f, 0.024f}, w.skirtStuff = STweed, w.shoes = true, w.stout = 1.08f; r.push_back(w); }   // 5 she who sells herbs
     { Who w = b; w.age = 0.35f, w.hatC = {0.34f, 0.26f, 0.165f}, w.apron = 2, w.apronStuff = SLinen, w.apronC = {0.36f, 0.27f, 0.175f}, w.beads = true, w.skirt = {0.026f, 0.029f, 0.036f}, w.skirtStuff = SDots; r.push_back(w); }           // 6 the potter
     { Who w = b; w.age = 0.0f, w.hair = {0.050f, 0.028f, 0.017f}, w.hat = HNone, w.hairdo = Wreath, w.sash = true, w.beads = true, w.shoes = true, w.boots = {0.052f, 0.029f, 0.019f}, w.skirt = {0.019f, 0.022f, 0.042f}, w.skin = {0.56f, 0.330f, 0.235f}, w.stout = 0.96f, w.tall = 1.65f; r.push_back(w); }   // 7 the young girl
-    { Who w = b; w.age = 0.0f, w.child = 1.0f, w.tall = 1.0f, w.hair = {0.170f, 0.098f, 0.048f}, w.hat = HNone, w.hairdo = TwoBraids, w.sash = true, w.shoes = true, w.boots = {0.032f, 0.024f, 0.019f}, w.skirt = {0.055f, 0.045f, 0.039f}, w.skirtStuff = STweed, w.skin = {0.60f, 0.365f, 0.265f}, w.nose = 0.76f, w.jaw = 0.88f, w.cheeks = 1.18f, w.eyes = {0.075f, 0.050f, 0.030f}; r.push_back(w); }   // 8 the small girl
+    { Who w = b; w.age = 0.0f, w.child = 1.0f, w.tall = 1.0f, w.hair = kFair, w.hat = HNone, w.hairdo = TwoBraids, w.sash = true, w.shoes = true, w.boots = {0.032f, 0.024f, 0.019f}, w.skirt = {0.055f, 0.045f, 0.039f}, w.skirtStuff = STweed, w.skin = {0.60f, 0.365f, 0.265f}, w.nose = 0.76f, w.jaw = 0.88f, w.cheeks = 1.18f, w.eyes = {0.075f, 0.050f, 0.030f}; r.push_back(w); }   // 8 the small girl
     static const float tall[7] = {1.66f, 1.65f, 1.57f, 1.65f, 1.66f, 1.56f, 1.64f};
     for (std::size_t k = 0; k < 7; ++k) r[k].tall = tall[k];
     return r;
@@ -226,6 +238,7 @@ void makePeople(Library& l) {
     std::vector<Who> all = men();
     const std::size_t he = all.size();
     for (const Who& w : women()) all.push_back(w);
+    if (std::getenv("MC_BARE")) for (Who& w : all) w.hat = HNone;      // (development) everyone bareheaded, to look at the hair
     const std::size_t villagers = all.size();
     {   // the laboratory's three: the shirt with nothing over it
         const auto bare = [](Who w) { w.hat = HNone, w.top = Shirt, w.apron = 0, w.rolled = false, w.tunic = false, w.tie = false, w.belt = w.sash = w.beads = w.satchel = w.shawl = w.gloves = w.cross = w.pouches = false, w.moustache = false, w.beard = Clean; return w; };
@@ -272,7 +285,7 @@ void makePeople(Library& l) {
                 Vec3 to = refit(*head, p);
                 const int c = near_.find(to);
                 // what grows on the face lies on it (a full beard hangs free below the mouth)
-                if (c >= 0 && v.mat == Hair && to.z < -0.010f && to.y < 0.0f && (all[k].beard != Full || to.y > -0.070f)) {
+                if (c >= 0 && v.mat == Hair && to.z < (to.y < -0.022f ? 0.016f : -0.010f) && to.y < 0.0f && (all[k].beard != Full || to.y > -0.070f || std::abs(to.x) > 0.040f)) {
                     const Vec3 way = facing[static_cast<std::size_t>(c)];
                     const float off = dot(to - head->at[static_cast<std::size_t>(c)], way);
                     to = to + way * (std::clamp(off, 0.0006f, 0.0055f) - off);

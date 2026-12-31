@@ -39,7 +39,7 @@ inline HumanProfile humanOf(std::uint64_t id, int archetype, bool she, float age
     h.stoop = age > 0.8f ? 0.16f * dice.range(0.0f, 1.0f) * dice.range(0.3f, 1.0f) : 0.0f;      // not everyone old is bent
     const float sunned = about(), red = about(), l = 1.0f + 0.10f * sunned;
     h.skin = {l * (1.0f + 0.02f * red), l * (1.0f - 0.05f * red + 0.03f * sunned), l * (1.0f - 0.07f * red - 0.02f * sunned)};
-    const float dark = age > 0.8f ? dice.range(0.75f, 1.15f) : dice.range(0.45f, 1.7f), warm = 0.12f * about();
+    const float dark = age > 0.8f ? dice.range(0.75f, 1.15f) : dice.range(0.45f, 1.15f), warm = 0.06f * about();
     h.hair = {dark * (1.0f + warm), dark, dark * (1.0f - warm)};
     const float w = dice.range(0.82f, 1.08f), y = 0.05f * about();
     h.shirt = {w * (1.0f + y), w, w * (1.0f - y)};
