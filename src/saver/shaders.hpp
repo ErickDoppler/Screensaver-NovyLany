@@ -739,7 +739,7 @@ void main() {
         }
         else if (m == 16 || m == 22) { c *= 0.82 + 0.36 * n3(q * 7.0); through = 0.10; if (m == 16) {   // hair: fine strands that run down from the crown, and across above a lip; too fine to see, they are only a soft sheen
             float fine = 1.0 - smoothstep(1.0, 4.5, length(vAt - uHead)), x = abs(vUv.x);
-            bool lip = vUv.y > 0.040 && vUv.y < 0.072 && x < 0.036;
+            bool lip = vUv.y > 0.040 && vUv.y < 0.072 && x < 0.036 && vOwn.z < -0.070;
             vec3 g = lip ? vec3(x * 160.0, (vUv.y - 0.22 * x) * 1500.0, vOwn.z * 400.0) : vec3(vUv.x * 1100.0 + 3.0 * n3(vOwn * 40.0), vUv.y * 70.0, vOwn.z * 500.0);
             float s = n3(g) * 0.65 + n3(g * vec3(2.3, 2.0, 2.3) + 7.0) * 0.35;
             c *= mix(1.0, 0.45 + 1.10 * smoothstep(0.22, 0.80, s), fine) * (0.85 + 0.30 * n3(vOwn * 55.0)), gloss = 0.20 + 0.14 * s * fine, shine = 0.045; } }   // hair, fleece

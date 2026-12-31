@@ -718,6 +718,7 @@ struct Maker {
         const bool covered = w.hat == HKerchief || w.hat == HUnderChin;
         if (form < 2 || !covered) onHead(m, Hair, {-0.13f, -0.150f, -0.160f}, {0.13f, 0.165f, 0.150f}, [&](Vec3 h) { const float d = face(h), a0 = h.y < -0.150f ? 0.05f : d > 0.06f ? d - 0.045f : d - hairThick(h), a = a0; return a; }, [&](Vec3 h, Vec3) {
             Vec3 c = strand(std::floor(std::atan2(h.x, -h.z) * 190.0f) + 977.0f * std::floor(h.y * 14.0f)) * (0.72f + 0.56f * noise(h.x * 210.0f, h.y * 38.0f, h.z * 110.0f));
+            if (w.she) c = w.hair * 0.72f;      // (all of it lies under combed hairs: patches would only show between them)
             return Paint{c, 0, 1.0f};
         }, style() == Curly ? 1.25f : 1.0f, true);
         if (w.hat != HNone) {
