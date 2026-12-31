@@ -1,0 +1,11 @@
+build/
+*.log
+backup-*/
+docs/references/
+/shots/
+facelab/
+__pycache__/
+# third-party models and reference pictures: not ours to hand out (docs/Models-CREDITS.md says where to get GNM)
+docs/Models/
+docs/images/
+docs/people/
