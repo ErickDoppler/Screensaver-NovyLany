@@ -422,12 +422,12 @@ struct Plaiter {
     // A bowl cut's close cap hung out as a thick shell: a black wall under the fringe, torn at the temple. Once the locks' places have been
     // measured on it, it goes, and one even sheet hangs from the crown to the cut's edge within the locks: closed from without and from
     // within, so that nothing shows through under the fringe or at the sides.
-    void bowlBacking() {
+    void bowlBacking(std::size_t made) {      // made: where the locks begin, which are not to be cleared with the cap
         const Vec3 b = base();
         const auto cap = [&](std::uint32_t i) { const Vertex& q = m.v[i]; const Vec3 h = q.at - b; return q.mat == Hair && (h.y > 0.0365f || std::abs(h.x) > 0.060f || h.z > -0.040f); };
         std::size_t n = 0;
         for (std::size_t k = 0; k + 2 < m.i.size(); k += 3) {
-            if (cap(m.i[k]) && cap(m.i[k + 1]) && cap(m.i[k + 2])) continue;
+            if (m.i[k] < made && cap(m.i[k]) && cap(m.i[k + 1]) && cap(m.i[k + 2])) continue;
             for (std::size_t e = 0; e < 3; ++e) m.i[n++] = m.i[k + e];
         }
         m.i.resize(n);
@@ -440,7 +440,7 @@ struct Plaiter {
                 const Vec3 end = edge(tau * static_cast<float>(i % round_) / static_cast<float>(round_), 0.003f);
                 for (int j = 0; j <= down; ++j) {
                     const float u = static_cast<float>(j) / static_cast<float>(down);
-                    const Knot q = onHair(lerp(crown_, end, u), inner ? -0.0062f : -0.0050f);
+                    const Knot q = onHair(lerp(crown_, end, 0.78f * u), inner ? -0.0085f : -0.0075f);
                     at_[static_cast<std::size_t>(i * (down + 1) + j)] = static_cast<std::uint32_t>(m.put(q.at, inner ? q.out * -1.0f : q.out, std::atan2(q.at.x, -q.at.z) * 0.085f, -q.at.y));
                 }
             }
@@ -732,18 +732,51 @@ struct Plaiter {
         }
     }
 
+    // The pot cut: thick hair from a whorl behind the crown, lying in clumps that each have their own depth, wave and length, so that
+    // the edge is ragged and there are partings between them; under it the nape cut short and thinning to the neck.
+    void bowl() {
+        const Vec3 crown_ = normalize({0.006f, 1.0f, 0.35f});
+        const int clumps = form == 0 ? 40 : 32, each = form == 0 ? 6 : 4;
+        for (int layer = 0; layer < 3; ++layer) for (int g = 0; g < clumps; ++g) {
+            const int key = g + 200 * layer;
+            const float a = tau * (static_cast<float>(g) + 0.37f * static_cast<float>(layer) + 0.5f * (odd(key, 71) - 0.5f)) / static_cast<float>(clumps);
+            const float back = 0.5f + 0.5f * std::cos(a);                                   // 1 before the face
+            const float stop = -0.006f + 0.008f * static_cast<float>(layer) + 0.017f * odd(key, 72) * odd(key, 72) + 0.003f * back * odd(key, 73);
+            const float high = -0.0082f + 0.0020f * static_cast<float>(2 - layer) + 0.0062f * odd(key, 74);
+            const float swirl = 0.07f + 0.10f * (odd(key, 75) - 0.5f), ph = tau * odd(key, 76), shade = 0.56f + 0.82f * odd(key, 77);
+            for (int l = 0; l < each; ++l) {
+                const int one = key * 11 + l;
+                const float off = (static_cast<float>(l) / static_cast<float>(each - 1) - 0.5f) * 0.85f * tau / static_cast<float>(clumps);
+                const Vec3 to = edge(a + off * (0.75f + 0.5f * odd(one, 78)), stop + 0.007f * odd(one, 79)), flat_ = normalize(Vec3{to.x, 0.0f, to.z}), from = normalize(crown_ - flat_ * (0.05f + 0.22f * odd(one, 88)));      // (starting beyond the whorl, so it is closed over)
+                const Vec3 side = normalize(cross(from, to));
+                std::vector<Knot> k;
+                for (int i = 0; i <= 7; ++i) {
+                    const float u = static_cast<float>(i) / 7.0f, sn = std::sin(3.14159265f * u);
+                    const Vec3 way = from * (1.0f - u) + to * u + side * (swirl * sn + 0.075f * std::sin(u * 8.0f + ph) * u - off * 0.35f * u * u);
+                    // (full over the crown, turned in at the ends)
+                    k.push_back(onHair(way, -0.001f + (high + 0.001f) * smoothstep(0.0f, 0.35f, u) + 0.0012f * sn - 0.0030f * smoothstep(0.80f, 1.0f, u) + 0.0008f * odd(one, 80)));
+                }
+                const std::vector<Knot> way = smooth(k, form == 0 ? 0.008f : 0.016f);      // (cut hair: it keeps its body to near the end)
+                std::vector<Vec3> p; std::vector<float> r;
+                for (std::size_t i = 0; i < way.size(); ++i) { const float u = static_cast<float>(i) / static_cast<float>(way.size() - 1); p.push_back(way[i].at); r.push_back((form == 0 ? 0.0046f : 0.0066f) * (u < 0.10f ? 0.7f + 3.0f * u : u > 0.82f ? 1.0f - 4.4f * (u - 0.82f) : 1.0f)); }
+                fibres(p, r, shade * (0.86f + 0.28f * odd(one, 81)), 0.34f, form == 0 ? 10 : 5);
+            }
+        }
+        const int nape = form == 0 ? 90 : 36;
+        for (int k = 0; k < nape; ++k) {
+            const float a = 3.14159265f + 2.1f * ((static_cast<float>(k) + odd(k, 82)) / static_cast<float>(nape) - 0.5f);
+            comb(edge(a, 0.022f + 0.008f * odd(k, 83)), edge(a + 0.05f * (odd(k, 84) - 0.5f), -0.016f - 0.012f * odd(k, 85)), 0.0009f, 0.02f * (odd(k, 86) - 0.5f), form == 0 ? 0.0024f : 0.0045f, 0.62f + 0.4f * odd(k, 87));
+        }
+    }
+
     void men(Hairdo c) {
         if (c == Curly) { curls(); return; }
         if (form == 2) { if (c == Oseledets || c == Zaporozhets) shaved(); return; }
         const int n = form == 0 ? 130 : 70;
         const float thick = form == 0 ? 0.0058f : 0.0085f;
         const Vec3 crown_{0.006f, 1.0f, 0.35f};
-        if (c == Bowl || c == DeepBowl) {      // all combed down from the crown to one even edge
-            for (int k = 0; k < n; ++k) { const float a = tau * (static_cast<float>(k) + 0.4f * odd(k, 1)) / static_cast<float>(n); comb(crown_, edge(a, -0.003f + 0.008f * odd(k, 2)), 0.0002f + 0.0012f * odd(k, 3), 0.05f * (odd(k, 4) - 0.5f), thick * 0.75f, 0.85f + 0.3f * odd(k, 5)); }
-            for (int layer = 1; layer <= 3; ++layer) for (int k = 0; k < n * 2 / 3; ++k) {      // beneath them, so that nothing shows through
-                const float a = tau * (static_cast<float>(k) + 0.5f * static_cast<float>(layer)) / static_cast<float>(n * 2 / 3);
-                comb(crown_, edge(a, -0.001f + 0.004f * static_cast<float>(layer) + 0.006f * odd(k, 12)), -0.0032f * static_cast<float>(layer), 0.03f * (odd(k, 13) - 0.5f), thick * 0.95f, 0.70f + 0.2f * odd(k, 14));
-            }
+        if (c == Bowl || c == DeepBowl) {
+            bowl();
         } else if (c == Polka || c == Wave) {
             for (int k = 0; k < n; ++k) {
                 const float u = (static_cast<float>(k) + odd(k, 1)) / static_cast<float>(n), a = tau * u;
@@ -845,7 +878,7 @@ template <class Near> void hairdoOn(Mesh& m, int form, const Maker& mk, const Wh
     if (!w.she) p.men(c);
     else if (c == TwoBraids) p.two(size, {0.36f, 0.022f, 0.026f});
     else p.crown(c == Wreath, size);
-    if (!w.she && (c == Bowl || c == DeepBowl)) p.bowlBacking(), p.rooted();
+    if (!w.she && (c == Bowl || c == DeepBowl)) p.bowlBacking(from), p.rooted();
     if (w.she) p.swept();
     else p.fuzz(c);
     seat(from, w.she);
