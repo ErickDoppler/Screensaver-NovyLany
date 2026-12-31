@@ -464,7 +464,7 @@ def identity_deltas():
 
 # ---- shapes: whole likenesses, the ways in which GNM's own people differ most ----
 def likeness_deltas():
-    """the principal ways of 400 people the sampler draws (White, half of each sex, the sex's own middle taken out), at 2.2 standard deviations"""
+    """the principal ways of 400 people the sampler draws (White, half of each sex, the sex's own middle taken out), widened to 6.0 of its standard deviations (it draws people far closer together than people are)"""
     _, acts = npz.load(SAMPLER, 'activations')
     layers = []
     for i in range(len(acts)):
@@ -499,24 +499,13 @@ def likeness_deltas():
             v = [a / size for a in v]
         spread = math.sqrt(sum(sum(map(operator.mul, p, v)) ** 2 for p in people) / len(people))
         found.append((spread, v))
-    # an orthogonal footing for the held traits, and each likeness with them taken out
-    footing = []
-    for _, row in TRAITS:
-        r = list(row)
-        for q in footing:
-            d = sum(map(operator.mul, r, q))
-            r = [a - d * b for a, b in zip(r, q)]
-        size = math.sqrt(sum(a * a for a in r))
-        footing.append([a / size for a in r])
+    # (they are NOT stripped of what the measures already move: stripped, nothing of them was left and everybody looked alike)
     out = []
     for spread, v in found:
-        for q in footing:
-            d = sum(map(operator.mul, v, q))
-            v = [a - d * b for a, b in zip(v, q)]
         print('  likeness, spread %.2f' % spread, flush=True)
         acc = [[0.0] * n, [0.0] * n, [0.0] * n]
         for c in range(NB):
-            w = 2.2 * spread * v[c]
+            w = 6.0 * spread * v[c]
             for ax in range(3):
                 acc[ax] = [a + w * b for a, b in zip(acc[ax], COLS[c][ax])]
         out.append(list(zip(*acc)))

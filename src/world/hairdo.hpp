@@ -778,23 +778,23 @@ struct Plaiter {
     // The Cossack's forelock (oseledets): loose, never a plait at the back. Rooted in a long patch on top, drawn forward and aside
     // over the temple, then hanging free beside the face with its end turned in. side: +1 the man's right; low: where it ends
     void forelock(float side, float low) {
-        const int n = form == 0 ? 240 : 70;
+        const int n = form == 0 ? 420 : 100;
         for (int k = 0; k < n; ++k) {
-            const int c = k % 11;      // it falls in strands that part from one another lower down
+            const int c = k % 13;      // it falls in strands that part from one another lower down
             const float co = odd(c, 11) - 0.5f, cq = odd(c, 12) - 0.5f, o = odd(k, 1) - 0.5f, q = odd(k, 2) - 0.5f, along = odd(k, 3), in = odd(k, 6);
             const Vec3 root{o * 0.68f, 1.0f, lerp(-0.52f, 0.36f, along)};      // (the front of the patch stands back from the brow)
             std::vector<Knot> way = hug({root, {side * 0.18f + o * 0.46f, 0.96f, lerp(-0.66f, -0.10f, along)}, {side * (0.34f + 0.16f * co) + o * 0.10f, 0.70f, -0.86f + cq * 0.20f + q * 0.06f}, {side * (0.70f + 0.06f * co), 0.46f + cq * 0.16f, -0.70f + co * 0.34f + q * 0.08f}},
-                                        {0.0004f, 0.0050f + 0.0070f * in, 0.0064f + 0.0070f * in, 0.0052f + 0.0050f * in});
+                                        {0.0004f, 0.0040f + 0.0125f * in, 0.0055f + 0.0125f * in, 0.0045f + 0.0095f * in});
             // hanging, the strands close upon one another and end in a single point, turned in toward the mouth
-            const float x = 0.078f + 0.008f * in, z = -0.052f + co * 0.042f + q * 0.006f, wave = 0.0050f * std::sin(tau * odd(c, 14));
+            const float x = 0.076f + 0.015f * in, z = -0.052f + co * 0.042f + q * 0.006f, wave = 0.0050f * std::sin(tau * odd(c, 14));
             const Vec3 tip{0.067f + 0.0016f * q, low + 0.010f * odd(k, 4) * odd(k, 4), -0.068f + 0.0016f * o};
             const auto free_ = [&](Vec3 own, float closed, float y) {
                 const Vec3 p = lerp(own, Vec3{tip.x, y, tip.z}, closed);
                 way.push_back({{side * p.x, y, p.z}, normalize(Vec3{side, 0.15f, -0.4f})});
             };
             free_({x + 0.002f, 0.0f, z}, 0.0f, 0.022f + q * 0.008f);
-            free_({x + wave, 0.0f, z - 0.006f}, 0.30f, lerp(0.022f, tip.y, 0.45f));
-            free_({x - 0.002f, 0.0f, z - 0.012f - wave}, 0.70f, lerp(0.022f, tip.y, 0.80f));
+            free_({x + wave + 0.006f * (odd(k, 17) - 0.5f), 0.0f, z - 0.006f + 0.014f * (odd(k, 18) - 0.5f)}, 0.26f, lerp(0.022f, tip.y, 0.45f));
+            free_({x - 0.002f - wave + 0.004f * (odd(k, 19) - 0.5f), 0.0f, z - 0.012f - wave}, 0.66f, lerp(0.022f, tip.y, 0.80f));
             // (each stops at its own place: many stop short, a few go on to make the fine curled end, so it comes to a point and not a knot)
             if (k % 8 >= 3) free_(tip, 0.88f + 0.12f * odd(k, 8), lerp(0.022f, tip.y, 0.90f + 0.08f * odd(k, 9)));
             if (k % 8 >= 6) free_(tip, 1.0f, tip.y);
@@ -802,7 +802,7 @@ struct Plaiter {
                 way.push_back({{side * (tip.x - 0.005f), tip.y - 0.004f, tip.z - 0.005f}, normalize(Vec3{side, 0.15f, -0.4f})});
                 way.push_back({{side * (tip.x - 0.011f), tip.y + 0.001f, tip.z - 0.008f}, normalize(Vec3{side, 0.15f, -0.4f})});
             }
-            lock(way, 0.0017f, (0.74f + 0.36f * odd(c, 16)) * (0.86f + 0.28f * odd(k, 7)));
+            lock(way, 0.0013f, (0.74f + 0.36f * odd(c, 16)) * (0.86f + 0.28f * odd(k, 7)));
         }
     }
 

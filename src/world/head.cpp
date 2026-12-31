@@ -90,11 +90,27 @@ void HeadShape::make() {
         near_[k] = 1.0f - smoothstep(0.014f, 0.034f, r), ring[k] = smoothstep(0.022f, 0.030f, r) * (1.0f - smoothstep(0.036f, 0.044f, r)), round_ += ring[k];
     }
     for (std::size_t t = 0; t < kIdentity; ++t) {
-        const float keep = t == IWoman ? 0.25f : t >= ILikeness ? 0.22f : 1.0f;
+        const float keep = t == IWoman ? 0.25f : t >= ILikeness ? 0.06f : 1.0f;
         if (keep == 1.0f || round_ <= 0.0f) continue;
         Vec3 mean{0, 0, 0};
         for (std::size_t k = 0; k < total; ++k) mean = mean + identity[t][k] * (ring[k] / round_);
         for (std::size_t k = 0; k < total; ++k) identity[t][k] = lerp(identity[t][k], mean, near_[k] * (1.0f - keep));
+    }
+    // Drawn this wide, the likenesses carry small ripples that fold the finest triangles (lids, nostrils, mouth). The ripples are smoothed
+    // away; what tells faces apart is broad and stays.
+    {
+        std::vector<std::vector<std::uint32_t>> by(total);
+        for (std::size_t k = 0; k + 2 < net[0].size(); k += 3) for (int e = 0; e < 3; ++e) by[net[0][k + static_cast<std::size_t>(e)]].push_back(net[0][k + static_cast<std::size_t>((e + 1) % 3)]);
+        std::vector<Vec3> was;
+        for (std::size_t t = ILikeness; t < kIdentity; ++t) for (int pass = 0; pass < 30; ++pass) {
+            was = identity[t];
+            for (std::size_t k = 0; k < total; ++k) {
+                if (by[k].empty()) continue;
+                Vec3 mean{0, 0, 0};
+                for (const std::uint32_t q : by[k]) mean = mean + was[q];
+                identity[t][k] = lerp(was[k], mean * (1.0f / static_cast<float>(by[k].size())), 0.6f);
+            }
+        }
     }
     // and her mouth itself, sculpted to the lip atlas (in her own measure): a bow above, lips that thin to their corners, the upper resting
     // back with a small middle swell, two soft cushions below, a parting that reads as a line, the corners a little raised, the hollow above the chin
@@ -124,6 +140,7 @@ void HeadShape::make() {
         dz += 0.0005f * g(q.y, -0.0640f, 0.0040f);      // (the lower lip no roll)
         identity[IWoman][k] = identity[IWoman][k] + Vec3{q.x * 0.05f * g(q.y, seam, 0.012f), dy, dz} * front;
     }
+    for (std::size_t k = 0; k < total; ++k) if (corner[k].part == 3) at[k].z += 0.0026f;      // (the teeth well behind shut lips, however the face is shaped)
     warp.resize(kWarpRound * kWarpUp);
     for (float& w : warp) w = r.one<float>();
 }

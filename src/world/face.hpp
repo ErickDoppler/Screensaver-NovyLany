@@ -22,6 +22,8 @@ struct Face {
 extern const char* const kTypeName[9];
 // she, age, child: given by who wears it; the rest from the number.
 // (type: -1, the number chooses it; 0 .. 8, that one)
+// how lean (-1) or heavy (+1) somebody is: the body and the face are built by the one number
+float buildOf(std::uint64_t seed);
 Face faceOfSeed(std::uint64_t seed, bool she, float age, float child, int type = -1);
 // The sex, the age and the childhood said in the shape itself (after they are changed by hand).
 void settle(Face& f);

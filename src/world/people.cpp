@@ -51,6 +51,8 @@ std::vector<Who> men() {
     r[2].vus = Cossack, r[2].moustache = true;      // (the atlas's long moustache of a farmer of fifty-five)
     // the beards of the atlas
     r[5].broda = Squared, r[6].broda = Village, r[3].broda = Village;
+    for (const int k : {7, 18}) r[static_cast<std::size_t>(k)].hair = kDarkHair;      // (the Cossacks dark, as in the pictures of them)
+    r[7].age = 0.40f, r[18].age = 0.30f;
     r[16].broda = Rounded, r[16].age = 0.68f, r[16].hair = kGrey, r[16].hairdo = Polka;      // (as on his sheet: a short round beard, short hair, about sixty)
     r[12].broda = Forked, r[12].beard = Full, r[12].moustache = true;      // (the craftsman's split beard)
     r[13].child = 0.45f, r[0].tunic = true, r[14].tunic = false, r[6].hat = HKnitted, r[6].hatC = {0.060f, 0.052f, 0.040f}, r[7].pouches = true;

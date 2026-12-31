@@ -602,7 +602,7 @@ void main() {
             } else if (part == 6) {      // lashes
                 c = hair * 0.22 + vec3(0.003), gloss = 0.25, shine = 0.015;
             } else if (part == 3) {
-                c = vec3(0.52, 0.46, 0.35) * vTint.a * (1.0 - 0.25 * age), gloss = 0.45, shine = 0.04;
+                c = vec3(0.17, 0.12, 0.09) * vTint.a * (1.0 - 0.25 * age), gloss = 0.45, shine = 0.03;      // (in the mouth's shade)
             } else {
                 float blush = vTint.r * vPerson[3].w, lip = vTint.g, shaved = vTint.b * vPerson[2].a, x = abs(h.x);
                 // The red of the lips is drawn by its outline (measures of the head at rest), not by the net's corners, which made it a jagged
@@ -629,9 +629,12 @@ void main() {
                 c = skin * 0.93 * under;
                 // 4: blood is nearer the top in some places, and yellow in others
                 float red = clamp((0.45 + 0.9 * blush) * cheek + 0.55 * nose + 0.60 * ear + 0.30 * chin + 0.15 * round_, 0.0, 1.0);
-                c *= mix(vec3(1.0), vec3(1.045, 0.875, 0.865), red * 0.75);
+                c *= mix(vec3(1.0), vec3(1.07, 0.80, 0.78), red * (0.70 + 0.50 * fract(vSeed * 3.7)));
+                // weather on it: the nose, cheeks and forehead browner than what is under the chin and by the ears
+                float burnt = clamp(0.9 * nose + 0.7 * cheek + 0.5 * brow_, 0.0, 1.0) * fract(vSeed * 5.3 + 0.2);
+                c *= mix(vec3(1.0), vec3(0.84, 0.74, 0.66), burnt);
                 c *= mix(vec3(1.0), vec3(1.005, 0.985, 0.915), brow_ * 0.6);
-                c *= 1.0 - socket * vec3(0.040, 0.085, 0.060) * (0.7 + age);
+                c *= 1.0 - socket * vec3(0.09, 0.17, 0.12) * (0.55 + 0.6 * fract(vSeed * 9.1) + age);
                 c *= mix(vec3(1.0), vec3(0.975, 0.975, 0.995), round_ * 0.6);
                 c *= mix(vec3(1.0), vec3(1.015, 1.01, 0.99), neck);
                 // 5: uneven as skin is, in redness apart from lightness
@@ -640,6 +643,23 @@ void main() {
                 c *= vec3(1.0) + vec3(0.02, -0.06, -0.05) * m3 * (1.0 + age) * bare;
                 float high = 0.0, rough = 0.0;                                     // height of the skin's own relief, metres
                 vec3 id; float d;
+                // blotches to be seen from across a yard: paler, ruddier and sallower patches some millimetres to some centimetres wide
+                float b1 = n3(vOwn * 48.0 + seed + 41.0) - 0.5, b2 = n3(vOwn * 120.0 + seed + 47.0) - 0.5, b3 = n3(vOwn * 330.0 + seed + 53.0) - 0.5, b4 = n3(vOwn * 620.0 + seed + 59.0) - 0.5;
+                c *= 1.0 + bare * (0.14 * b1 + 0.19 * b2 + 0.26 * b3 * spots_ + 0.20 * b4 * pores_);
+                // pores and specks large enough to be seen at arm's length
+                d = cells(vOwn * 640.0 + seed + 71.0, id);
+                float speck = step(id.x, 0.55) * (1.0 - smoothstep(0.16, 0.40, d)) * pores_ * bare;
+                c *= 1.0 - speck * (0.07 + 0.12 * id.y + 0.10 * nose + 0.06 * cheek) * vec3(0.7, 1.0, 1.05);
+                high -= 0.00009 * speck * (1.0 + age);
+                c *= vec3(1.0) + vec3(0.05, -0.09, -0.08) * bare * clamp(b2 * 1.6 + b3, -0.6, 0.6) * (0.5 + cheek + nose);
+                // fine broken veins on the cheeks and nose, more with the years
+                float vein_ = smoothstep(0.045, 0.0, abs(n3(vOwn * 420.0 + seed + 61.0) - 0.5)) * clamp(cheek + nose, 0.0, 1.0) * smoothstep(0.48, 0.70, n3(vOwn * 130.0 + seed + 67.0));
+                c *= mix(vec3(1.0), vec3(1.0, 0.72, 0.72), vein_ * (0.35 + 0.65 * age) * spots_ * bare);
+                // the fold from the nose to the mouth's corner, faint in the young
+                vec2 fa = vec2(0.0175, -0.0345), fb = vec2(0.0315, -0.0660), fd = fb - fa, fp = vec2(x, h.y) - fa;
+                float ft = clamp(dot(fp, fd) / dot(fd, fd), 0.0, 1.0), fold_ = exp(-pow(length(fp - fd * ft) / 0.0022, 2.0)) * front * (1.0 - 0.7 * ft * ft);
+                c *= 1.0 - vec3(0.06, 0.11, 0.10) * fold_ * (0.6 + age) * bare, high -= 0.00022 * fold_ * (0.5 + age);
+                high += (0.00030 * b3 * spots_ + 0.00016 * b4 * pores_ + 0.00045 * b2) * bare * (0.7 + age);
                 // the neck: its creases lie across it, in front and at the sides, and wander a little; its grain is finer than the face's
                 float nk = smoothstep(-0.112, -0.130, h.y);
                 if (nk > 0.0) {
@@ -669,7 +689,7 @@ void main() {
                 c *= mix(vec3(1.0), vec3(0.88, 0.80, 0.72), step(id.x, 0.085 * years) * (0.4 + 0.6 * id.z) * (1.0 - smoothstep(0.08, 0.34, d + 0.25 * (n3(vOwn * 700.0) - 0.5))) * spots_ * bare);
                 c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.03, 0.98, 0.92), 0.10 * years);
                 // 8: lines, each where the face folds, never alike on two people
-                float old_ = smoothstep(0.30, 0.95, age), line_ = 0.0;
+                float old_ = smoothstep(0.14, 0.92, age), line_ = 0.0;
                 if (old_ > 0.0 && part != 1) {
                     float wob = (n3(vOwn * 55.0 + seed) - 0.5) * 0.0050, broken = smoothstep(0.25, 0.55, n3(vOwn * 90.0 + seed + 3.0));
                     float fy = h.y + wob + 0.10 * x * x * 40.0 * 0.01;
@@ -687,7 +707,7 @@ void main() {
                     line_ += (groove(h.y + 0.150 + 0.25 * x * x * 40.0 * 0.01 + wob, 0.0012) + groove(h.y + 0.171 + wob, 0.0011)) * smoothstep(-0.02, -0.04, h.z) * 0.8;
                     line_ = min(line_, 1.4) * old_ * bare;
                 }
-                high -= 0.00034 * line_ * lines_, rough += 0.05 * line_, c *= 1.0 - 0.055 * line_;
+                high -= 0.00034 * line_ * lines_, rough += 0.05 * line_, c *= 1.0 - vec3(0.10, 0.15, 0.15) * line_;
                 // 9: pores, unlike from place to place: coarse on the nose, fine on the brow, hardly any by the eyes, none on the lips
                 float deep = (0.000018 + 0.000034 * nose + 0.000016 * cheek + 0.000012 * chin + 0.000006 * brow_) * (1.0 - 0.75 * socket) * bare * (0.6 + 0.8 * detail) * (1.0 + 0.5 * age);
                 if (pores_ > 0.0) {
@@ -703,13 +723,18 @@ void main() {
                 // the lips' own folds run up and down
                 float ridge = n3(vec3(vOwn.x * 1500.0 + 2.0 * n3(vOwn * 300.0), vOwn.y * 180.0, vOwn.z * 500.0)) - 0.5;
                 high += 0.00014 * ridge * lips_ * pores_;
-                if (shaved > 0.0) c = mix(c, mix(skin, hair + vec3(0.04, 0.045, 0.05), 0.72), shaved * (0.45 + 0.55 * mix(0.5, smoothstep(0.35, 0.70, n3(vOwn * 1500.0)), fine)) * 0.75);
+                shaved *= smoothstep(-0.022, -0.050, h.y + 0.012 * (n3(vOwn * 90.0 + seed) - 0.5)) * 0.85 + 0.0;      // (no hard upper edge: it dies away up the cheek)
+                if (shaved > 0.0) {      // the beard's shadow, and its points where one is near
+                    c = mix(c, mix(skin, hair + vec3(0.03, 0.04, 0.055), 0.70), shaved * 0.62);
+                    float dot_ = smoothstep(0.56, 0.74, n3(vOwn * 1100.0 + seed));
+                    c *= 1.0 - 0.55 * shaved * mix(0.20, dot_, grain_ * 0.5 + pores_ * 0.5);
+                }
                 // the relief bends the light (from how the height changes across the screen)
                 vec3 sx = dFdx(vAt), sy = dFdy(vAt), r1 = cross(sy, n), r2 = cross(n, sx);
                 float det = dot(sx, r1), hx = dFdx(high), hy = dFdy(high);
                 if (abs(det) > 1e-14) { vec3 bent_ = normalize(abs(det) * n - sign(det) * (hx * r1 + hy * r2)); n = normalize(mix(n, bent_, 0.85)); }
                 // how rough: oily down the middle of the face, drier on the cheeks
-                gloss = 0.33 - 0.24 * vPerson[0].a + 0.09 * nose + 0.05 * brow_ + 0.03 * chin - 0.04 * cheek + 0.05 * socket - 0.05 * neck - rough - 0.06 * years + 0.04 * (n3(vOwn * 120.0 + seed) - 0.5);
+                gloss = 0.33 - 0.24 * vPerson[0].a + 0.16 * b2 + 0.12 * b3 * pores_ + 0.09 * nose + 0.05 * brow_ + 0.03 * chin - 0.04 * cheek + 0.05 * socket - 0.05 * neck - rough - 0.06 * years + 0.04 * (n3(vOwn * 120.0 + seed) - 0.5);
                 shine = 0.028;
                 if (part == 1) {          // the lids: the margin's wet rim, the lashes that grow from it
                     float lash = smoothstep(0.08, 0.24, lip) * (1.0 - smoothstep(0.30, 0.50, lip));
@@ -729,7 +754,7 @@ void main() {
                     float thick = mix(0.0022, 0.0046, vPerson[1].a) * (1.0 - 0.62 * smoothstep(-0.2, 1.0, s));
                     float d = h.y - arch, body = (1.0 - smoothstep(thick * 0.45, thick * 1.15, abs(d))) * (1.0 - smoothstep(0.78, 1.05, abs(s))) * smoothstep(-1.05, -0.55, s);
                     float hairs = n3(vec3((x + d * 0.9) * 340.0, (d - (x - 0.030) * (0.55 - 0.60 * s)) * 2300.0, 2.0));
-                    c = mix(c, hair * 0.55, body * mix(0.80, smoothstep(0.24, 0.56, hairs) * 1.25, fine) * (0.72 + 0.28 * vPerson[1].a));
+                    c = mix(c, hair * 0.80, body * mix(0.72, smoothstep(0.30, 0.64, hairs) * 1.20, fine) * (0.68 + 0.32 * vPerson[1].a) * (0.65 + 0.70 * n3(vOwn * 260.0 + seed)));
                 }
                 c *= vTint.a;
                 through = 0.0;

@@ -37,3 +37,17 @@ Nano Banana was not used: the user's atlases covered the forms in question.
 - The wave cut's front stands off like a flap.
 - A blue-grey sheen can show inside the bowl cut at the temple.
 - Not tested: walking and head turns with beards and braids, frame rate, far detail levels.
+
+## Faces alike, flat skin, no thin people (2026-12-31)
+Report: "faces DIFFER / no skinny people / no skin on any face - just the color / same person", and make proper colours.
+- Cause of the sameness: the converter projected the slider directions out of the 12 likeness targets, leaving about 0.6 mm of movement.
+  Projection removed; likenesses now move 1-3 mm rms. They are smoothed in head.cpp (30 passes) so their ripples do not fold the fine triangles.
+- Build: `buildOf(seed)` in face.cpp; about one person in three is thin. It drives the face (cheeks, neck, sockets, temples) and body breadth and limbs.
+- Skin: redness, weather tan, blotches, pores, veins, folds, freckles and stubble strong enough to see at arm's length; hands take the face's tone.
+- Colour: brows and stubble follow the head hair; both Cossacks dark-haired. Forelock fuller, ending in a curled point.
+- Teeth set further back and shaded (white line at shut lips).
+- Checks: `lanyfaces neck` 0 failed; `judge 256`: 26 faces fail something (16 flat lips, 7 folded triangles, 2 jaw width, 1 stretched;
+  before this change: 17, all flat lips). NovyLany.exe and .scr identical.
+- Looked at: bare heads from front, half, side (and back for the Cossacks), close-ups, one row of women in the street. Nano Banana not used.
+- Open: 7 of 256 seeds still fold a few triangles; forelock flatter and smoother than wet hair in the photos; thinness is mild on clothed
+  bodies; plaits look blocky close up; men's thin-body row and walking not checked; frame rate not measured.

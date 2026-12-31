@@ -39,6 +39,13 @@ void Face::bound() {
     near_(ICheekboneWide, IHeadWide, 1.0f), near_(IJawWide, ICheekboneWide, 1.1f), shape[IJawWide] = std::min(shape[IJawWide], shape[ICheekboneWide] - 0.35f), near_(IEyesApart, IHeadWide, 0.9f), near_(INoseWide, IHeadWide, 1.1f), near_(IMouthWide, IJawWide, 1.0f), near_(IChinWide, IJawWide, 0.9f), near_(ILowCheekFull, ICheekFull, 0.8f);
 }
 
+float buildOf(std::uint64_t seed) {
+    mc::Rng dice(seed ^ 0x6275696c64ull, 55);
+    const bool thin = dice.range(0.0f, 1.0f) < 0.34f;      // (many here are lean: a third frankly thin)
+    const float a = dice.range(0.0f, 1.0f), b = dice.range(0.0f, 1.0f);
+    return thin ? -(0.45f + 0.35f * a) : -0.30f + 0.65f * a * b + 0.25f * b;
+}
+
 void settle(Face& f) {
     f.shape[IWoman] = f.woman * (1.0f - f.child), f.shape[IChild] = f.child;
     const float old = std::clamp((f.age - 0.25f) / 0.75f, 0.0f, 1.0f) * (1.0f - f.child);
@@ -57,14 +64,14 @@ Face faceOfSeed(std::uint64_t seed, bool she, float age, float child, int type) 
     f.type = a;
     for (const Part& p : kTypes[a]) f.shape[static_cast<std::size_t>(p.t)] += p.w * (1.0f - t);
     for (const Part& p : kTypes[b]) f.shape[static_cast<std::size_t>(p.t)] += p.w * t;
-    for (std::size_t k = 4; k < ILikeness; ++k) f.shape[k] = much * (0.95f * f.shape[k] + 1.22f * about());
+    for (std::size_t k = 4; k < ILikeness; ++k) f.shape[k] = much * (0.95f * f.shape[k] + 1.30f * about());
     // whole likenesses: how GNM's own people differ, a standard deviation or so of each
-    for (std::size_t k = ILikeness; k < kIdentity; ++k) f.shape[k] = (child > 0.5f ? 0.7f : 1.0f) * about();
+    for (std::size_t k = ILikeness; k < kIdentity; ++k) f.shape[k] = (child > 0.5f ? 0.45f : 0.65f) * dice.range(-1.0f, 1.0f);      // (flatly spread: each has its own, few lie in the middle)
     f.shape[IMouthCurve] *= 0.4f, f.shape[IEyeSize] *= 0.75f;
     // the people of this land: the bridge of the nose stands, the eyes lie in their sockets under open lids, the cheekbones are not broad and flat
-    const auto within = [&f](int k, float lean, float lo, float hi) { float& v = f.shape[static_cast<std::size_t>(k)]; v = std::clamp(lean + 0.5f * v, lo, hi); };
+    const auto within = [&f](int k, float lean, float lo, float hi) { float& v = f.shape[static_cast<std::size_t>(k)]; v = std::clamp(lean + 0.75f * v, lo, hi); };
     within(IBridgeHigh, 0.30f, -0.05f, 0.85f), within(ISocketDeep, 0.22f, -0.05f, 0.70f), within(IUpperLid, -0.20f, -0.65f, 0.10f);
-    within(ICheekboneOut, -0.10f, -0.50f, 0.25f), within(ICheekboneWide, -0.10f, -0.50f, 0.30f), within(IEyeSlant, 0.0f, -0.25f, 0.25f);
+    within(ICheekboneOut, -0.10f, -0.70f, 0.45f), within(ICheekboneWide, -0.10f, -0.70f, 0.50f), within(IEyeSlant, 0.0f, -0.40f, 0.35f);
     if (she) f.shape[IJawWide] -= 0.10f, f.shape[INoseWide] -= 0.10f;
     if (she) within(IChinOut, 0.15f, -0.10f, 0.50f);      // (a retiring chin makes any mouth stand out)
     if (!she) within(IMouthOut, -0.35f, -0.65f, -0.10f), within(IUpperLip, 0.0f, -0.30f, 0.25f), within(ILowerLip, 0.05f, -0.20f, 0.35f);
@@ -85,10 +92,14 @@ Face faceOfSeed(std::uint64_t seed, bool she, float age, float child, int type) 
         const auto set = [&f](int k, float v) { float& q = f.shape[static_cast<std::size_t>(k)]; q = v + 0.12f * q; };
         set(IUpperLip, l.upper + 0.06f), set(ILowerLip, l.lower + 0.08f), set(IMouthWide, l.wide), set(ICupid, l.cupid), set(IMouthCurve, l.curve), set(IMouthOut, -0.90f), set(IPhiltrum, -0.05f);
     }
-    if (she) f.shape[INoseLong] = 0.35f * f.shape[INoseLong] - 0.15f;      // (women's noses vary less in length, about a shorter one)
+    if (she) f.shape[INoseLong] = 0.70f * f.shape[INoseLong] - 0.15f;      // (women's noses vary less in length, about a shorter one)
     f.shape[IFolds] = age > 0.5f ? (age - 0.5f) * 1.6f + 0.2f * about() : 0.15f * about();
     f.shape[IChinDimple] = dice.range(0.0f, 1.0f) < 0.12f ? dice.range(0.3f, 0.9f) : 0.0f;
     if (age > 0.6f) f.shape[IEarSize] += 0.4f, f.shape[ILobe] += 0.4f, f.shape[INoseLong] += 0.25f, f.shape[IUpperLip] -= 0.45f, f.shape[ILowerLip] -= 0.25f, f.shape[IUpperLid] += 0.3f;
+    // lean or well fed, as the body is (humanOf): the cheeks first, then the neck, the jaw and how deep the eyes lie
+    const float build = buildOf(seed) * (child > 0.5f ? 0.4f : 1.0f);
+    f.shape[ICheekFull] += 0.75f * build, f.shape[ILowCheekFull] += 0.60f * build, f.shape[INeckThick] += 0.40f * build, f.shape[ICheekboneOut] -= 0.30f * build;
+    f.shape[IHeadWide] += 0.25f * build, f.shape[IJawWide] += 0.20f * build, f.shape[ISocketDeep] -= 0.30f * build, f.shape[ITemples] += 0.30f * build;
     // no face is the same on both sides
     for (const int k : {IEyeSize, IEyeSlant, IUpperLid, IBrowHigh, ICheekFull, ICheekboneOut, IMouthCurve, IEarOut}) f.uneven[static_cast<std::size_t>(k)] = 0.11f * about();
     settle(f);

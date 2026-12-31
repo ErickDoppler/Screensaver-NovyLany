@@ -24,7 +24,7 @@ struct HumanProfile {
     float dirt = 0.0f;
 
     void validate() {
-        height = std::clamp(height, 0.93f, 1.07f), broad = std::clamp(broad, 0.90f, 1.13f), limbs = std::clamp(limbs, 0.92f, 1.10f), stoop = std::clamp(stoop, 0.0f, 0.30f);
+        height = std::clamp(height, 0.93f, 1.07f), broad = std::clamp(broad, 0.78f, 1.14f), limbs = std::clamp(limbs, 0.80f, 1.10f), stoop = std::clamp(stoop, 0.0f, 0.30f);
     }
 };
 
@@ -35,7 +35,8 @@ inline HumanProfile humanOf(std::uint64_t id, int archetype, bool she, float age
     const auto about = [&dice] { return dice.range(-1.0f, 1.0f) * 0.5f + dice.range(-1.0f, 1.0f) * 0.5f; };      // most lie near the middle
     h.face = faceOfSeed(id, she, age, child ? 1.0f : 0.0f);
     h.height = exact ? 1.0f : 1.0f + 0.045f * about();
-    h.broad = 1.0f + (child ? 0.04f : 0.09f) * about() + 0.03f * h.face.shape[ICheekFull], h.limbs = 1.0f + 0.05f * about();
+    const float build = buildOf(id) * (child ? 0.45f : 1.0f);      // (skinny people among them, and stout ones)
+    h.broad = 1.0f + (build < 0.0f ? 0.20f : 0.13f) * build + 0.02f * about(), h.limbs = 1.0f + (build < 0.0f ? 0.16f : 0.06f) * build + 0.03f * about();
     h.stoop = age > 0.8f ? 0.16f * dice.range(0.0f, 1.0f) * dice.range(0.3f, 1.0f) : 0.0f;      // not everyone old is bent
     const float sunned = about(), red = about(), l = 1.0f + 0.10f * sunned;
     h.skin = {l * (1.0f + 0.02f * red), l * (1.0f - 0.05f * red + 0.03f * sunned), l * (1.0f - 0.07f * red - 0.02f * sunned)};
