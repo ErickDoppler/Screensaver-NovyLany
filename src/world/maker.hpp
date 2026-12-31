@@ -15,7 +15,7 @@ enum Top { Shirt, Vest, FurVest, Jacket, Coat };
 // the moustaches of the atlas; ByAge: trimmed on the young, bushy in the middle years, swept and silver on the old
 enum Vus { ByAge, Trimmed, Bushy, Cossack, Swept };
 // the beards of the atlas (each with its own moustache, grown into it); ByWear: a short one is squared, a full one the village elder's
-enum Broda { ByWear, Squared, Village, Clerical, Forked };
+enum Broda { ByWear, Squared, Village, Clerical, Forked, Rounded };      // (Rounded: the priest's own, short of the village beard)
 enum Hat { HNone, HCap, HPeaked, HFelt, HKerchief, HUnderChin, HKnitted, HPriest };
 enum Hairdo { NoDo, TwoBraids, Wreath, Crown, Tucked,      // the women's ways of wearing it (world/hairdo.hpp),
     Polka, Bowl, DeepBowl, Oseledets, Zaporozhets, Wave, Curly, Elder };      // and the men's (a man with none set wears it parted: Polka)
@@ -427,10 +427,8 @@ struct Maker {
             const float rib = 0.0012f * std::sin(a * 46.0f), shell = ell(h - Vec3{0, 0.040f, 0.012f}, {0.0870f, 0.1060f, 0.1070f}) + rib;
             return join(std::max(shell, 0.052f - h.y), std::max(ell(h - Vec3{0, 0.036f, 0.012f}, {0.0940f, 0.1060f, 0.1130f}) + rib, std::abs(h.y - 0.056f) - 0.017f), 0.006f);
         }
-        if (w.hat == HPriest) {      // a skufia: a soft close cap, its crown drawn up to a low ridge from before to behind
-            const float ridge = 0.016f * std::exp(-std::pow(h.x / 0.026f, 2.0f)) * smoothstep(0.09f, 0.14f, h.y);
-            return std::max(ell(h - Vec3{0, 0.062f, 0.010f}, {0.0915f, 0.0760f + ridge, 0.1100f}), 0.056f - 0.10f * std::max(h.z, 0.0f) - h.y);
-        }
+        if (w.hat == HPriest)      // a skufia as on the priest's sheet: straight soft sides, a flat top
+            return std::max(disc(h - Vec3{0, 0.098f, 0.010f}, 0.0965f - 0.10f * std::max(h.y - 0.060f, 0.0f), 0.0450f, 0.012f), 0.056f - 0.10f * std::max(h.z, 0.0f) - h.y);
         if (w.hat == HFelt) {
             const float dent = 0.012f * std::exp(-std::pow(h.x / 0.020f, 2.0f)) * smoothstep(0.10f, 0.15f, h.y);
             float d = ell(h - Vec3{0, 0.080f, 0.008f}, {0.0890f, 0.0880f, 0.1040f}) + dent;
