@@ -27,10 +27,10 @@ struct Cues {                        // what there is to be heard
 };
 
 // The face laboratory's table: heads standing by themselves, seen with the world's own shapes, skin and light.
-struct LabHead { Face face; Expression expr{}; mc::Vec3 at; float turn = 0.0f, gazeX = 0.0f, gazeY = 0.0f; bool own = false; NeckProfile neck{}; };
+struct LabHead { Face face; Expression expr{}; mc::Vec3 at; float turn = 0.0f, gazeX = 0.0f, gazeY = 0.0f; bool own = false; NeckProfile neck{}; float headTurn = 0.0f, headNod = 0.0f; };
 // And a whole body in a shirt: wearer 0 man, 1 woman, 2 child; shirt: which embroidery sheet; look: what of it is held before the eye (0 front or back, 1 sleeve, 2 collar, 3 cuff).
 // (own: this face and this neck, not the lab mannequin's usual; look 4: the neck)
-struct LabBody { int wearer = 1, shirt = 0, look = 0; mc::Vec3 at; float turn = 0.0f; bool own = false; Face face{}; NeckProfile neck{}; };
+struct LabBody { int wearer = 1, shirt = 0, look = 0; mc::Vec3 at; float turn = 0.0f; bool own = false; Face face{}; NeckProfile neck{}; float headTurn = 0.0f, headNod = 0.0f; };
 struct LabScene {
     std::vector<LabHead> heads;
     std::vector<LabBody> bodies;

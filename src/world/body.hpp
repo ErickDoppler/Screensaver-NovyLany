@@ -5,7 +5,7 @@
 
 namespace lany {
 
-enum Bone { BHips = 0, BBody, BHead, BArmL, BArmR, BForeL, BForeR, BThighL, BThighR, BShinL, BShinR, BFootL, BFootR, BHemL, BHemR, kBones = 32, kTrue = 15 };
+enum Bone { BHips = 0, BBody, BHead, BArmL, BArmR, BForeL, BForeR, BThighL, BThighR, BShinL, BShinR, BFootL, BFootR, BHemL, BHemR, BNeck, kBones = 33, kTrue = 16 };
 
 struct Pose {
     float down = 0.0f, lean = 0.0f, twist = 0.0f, side = 0.0f;
@@ -45,11 +45,18 @@ inline Pose bindPose(const Folk& f) {      // as they are made: the arms a littl
     for (int k = 0; k < 2; ++k) { const float s = k ? 1.0f : -1.0f; p.hand[k] = {s * (f.wide + l * std::sin(a)), f.shoulder - l * std::cos(a), 0}, p.foot[k] = {s * f.hipWide, 0, 0}; }
     return p;
 }
+// The two joints of the neck, from the base of the throat (z backwards): the lower at the seventh cervical vertebra, where the neck leaves the
+// chest, the upper under the skull (atlas on the occiput), level with just below the ear holes. A turn or a nod is shared between them, about half
+// each, as in people: the joint under the skull gives half the nodding, the one below it half the turning (docs/NECK.md).
+constexpr Vec3 kNeckRoot{0.0f, 0.040f, 0.030f}, kSkullJoint{0.0f, 0.142f, 0.012f};
 // Where each bone is, from the ground between the feet; hands: where the palms are, turned as the body is.
 inline void bonesOf(const Folk& f, const Pose& p, Xf (&o)[kTrue], Xf* hands = nullptr) {
     o[BHips] = move(p.side, f.hip - p.down, 0) * turnY(p.twist * 0.5f);
     o[BBody] = move(p.side, f.hip - p.down, 0) * turnY(p.twist) * turnX(-p.lean);
-    o[BHead] = o[BBody] * move(0, f.neck, 0) * turnY(p.turn - p.twist) * turnX(p.nod + p.lean * 0.7f);
+    // (both rest where the throat begins, as the head's mesh was made, and differ only in what they turn about)
+    const float yaw = p.turn - p.twist, pitch = p.nod + p.lean * 0.7f;
+    o[BNeck] = o[BBody] * move(0, f.neck, 0) * move(kNeckRoot) * turnY(yaw * 0.45f) * turnX(pitch * 0.5f) * move(kNeckRoot * -1.0f);
+    o[BHead] = o[BNeck] * move(kSkullJoint) * turnY(yaw * 0.55f) * turnX(pitch * 0.5f) * move(kSkullJoint * -1.0f);
     const float shin = f.hip - f.legLong + 0.02f;
     for (int k = 0; k < 2; ++k) {
         const float s = k ? 1.0f : -1.0f;

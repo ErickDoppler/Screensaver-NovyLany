@@ -710,8 +710,8 @@ struct World::Impl {
             static const HumanProfile plain;
             const HumanProfile& h = who ? *who : plain;
             for (int k = 0; k < kTrue; ++k) {
-                const float w = k == BHead || k == BFootL || k == BFootR ? 1.0f : k == BHips || k == BBody || k >= BHemL ? h.broad : k == BForeL || k == BForeR ? 1.0f + 0.5f * (h.limbs - 1.0f) : h.limbs * (0.5f + 0.5f * h.broad);
-                if (headsOnly && !bare && k != BHead) { Xf none; none.x = none.y = none.z = {0, 0, 0}, none.o = bone[BHead].point({0, -0.02f, 0.01f}), scene.bones.push_back(none); continue; }
+                const float w = k == BHead || k == BNeck || k == BFootL || k == BFootR ? 1.0f : k == BHips || k == BBody || k >= BHemL ? h.broad : k == BForeL || k == BForeR ? 1.0f + 0.5f * (h.limbs - 1.0f) : h.limbs * (0.5f + 0.5f * h.broad);
+                if (headsOnly && !bare && k != BHead && k != BNeck) { Xf none; none.x = none.y = none.z = {0, 0, 0}, none.o = bone[BHead].point({0, -0.02f, 0.01f}), scene.bones.push_back(none); continue; }
                 scene.bones.push_back(bone[k] * grow(w, 1.0f, w) * f.back[static_cast<std::size_t>(k)]);
             }
             // after the bones: the head's rows (kThingVert reads them; 44 of four)
@@ -751,12 +751,16 @@ struct World::Impl {
                 const NeckProfile neck = neckAs ? *neckAs : neckOf(id, years, face.woman, (h.broad - 1.0f) / 0.08f);
                 const std::array<float, kNeck> much = neckShapes(neck);
                 for (std::size_t k = 0; k < kNeck; ++k) row[48 * 4 + k] = much[k];
-                row[47 * 4 + 3] = headsOnly && bare ? 0.0f : 1.0f;      // (clothed: the shoulders that come with the head keep inside the shirt)
+                // (clothed: the shoulders that come with the head keep inside the shirt's neck; a child's head is larger for its shirt than a grown one's,
+                // so it is kept that much closer. Nought: bare)
+                const auto wide = [&](int b) { return length(f.back[static_cast<std::size_t>(b)].x); };
+                row[47 * 4 + 3] = headsOnly && bare ? 0.0f : clampf(wide(BBody) / std::max(wide(BHead), 1e-3f), 0.6f, 1.0f);
                 row[47 * 4 + 1] = kNeckEdits ? neck.wrinkle : 0.0f, row[47 * 4 + 2] = neck.detail;
                 // and where the head stands on it: the neck's skin follows, being shared between head and body
                 bone[BHead].o = bone[BHead].o - normalize(bone[BHead].y) * neckDrop(neck);
                 const float one = 1.0f;
-                scene.bones[static_cast<std::size_t>(first + BHead)] = bone[BHead] * grow(one, one, one) * f.back[static_cast<std::size_t>(BHead)];
+                bone[BNeck].o = bone[BNeck].o - normalize(bone[BNeck].y) * neckDrop(neck);
+                for (const int k : {static_cast<int>(BHead), static_cast<int>(BNeck)}) scene.bones[static_cast<std::size_t>(first + k)] = bone[k] * grow(one, one, one) * f.back[static_cast<std::size_t>(k)];
             }
             row[38 * 4 + 34] = std::clamp(moves[MGazeX], -0.5f, 0.5f), row[38 * 4 + 35] = std::clamp(moves[MGazeY], -0.35f, 0.35f);
             for (int k = 0; k < kBones - kTrue; ++k) { const float* r = row + k * 12; Xf x; x.x = {r[0], r[4], r[8]}, x.y = {r[1], r[5], r[9]}, x.z = {r[2], r[6], r[10]}, x.o = {r[3], r[7], r[11]}, scene.bones.push_back(x); }
@@ -764,7 +768,7 @@ struct World::Impl {
             if (headsOnly && !bare) {      // the clothes were shrunk away above; the head keeps the true bones, or its neck would be drawn in with them
                 heads = static_cast<int>(scene.bones.size());
                 for (int k = 0; k < kBones; ++k) scene.bones.push_back(scene.bones[static_cast<std::size_t>(first + k)]);
-                for (int k = 0; k < kTrue; ++k) if (k != BHead) { const float w = k == BHips || k == BBody ? h.broad : 1.0f; scene.bones[static_cast<std::size_t>(heads + k)] = bone[k] * grow(w, 1.0f, w) * f.back[static_cast<std::size_t>(k)]; }
+                for (int k = 0; k < kTrue; ++k) if (k != BHead && k != BNeck) { const float w = k == BHips || k == BBody ? h.broad : 1.0f; scene.bones[static_cast<std::size_t>(heads + k)] = bone[k] * grow(w, 1.0f, w) * f.back[static_cast<std::size_t>(k)]; }
             }
             add_head(root, dye, seed, heads);
             return;
@@ -1527,6 +1531,7 @@ std::vector<Xf> World::lab(const LabScene& v, const Looks& look, int w, int h) {
         const Vec3 rel = q.at - v.eye;
         const Xf root = at(rel - Vec3{0, f.face * f.size, 0}, kPi + q.turn) * grow(f.size);      // (a child's head is right only at a child's size)
         Pose p;
+        p.turn = q.headTurn, p.nod = q.headNod;
         s.neckAs = q.own ? &q.neck : nullptr;
         s.figure(f, root, p, {0.5f, 0.5f, 0.5f}, 0.3f, false, nullptr, &who, moves, &q.face, &q.expr);
         s.neckAs = nullptr;
@@ -1549,7 +1554,9 @@ std::vector<Xf> World::lab(const LabScene& v, const Looks& look, int w, int h) {
         const Expression still{};
         s.shirtAs = q.own ? -1 : q.shirt;
         s.neckAs = q.own ? &q.neck : nullptr;
-        s.figure(f, root, Pose{}, {0.5f, 0.5f, 0.5f}, 0.3f, false, nullptr, &who, std::array<float, kMoves>{}, &face, &still);
+        Pose posed;
+        posed.turn = q.headTurn, posed.nod = q.headNod;
+        s.figure(f, root, posed, {0.5f, 0.5f, 0.5f}, 0.3f, false, nullptr, &who, std::array<float, kMoves>{}, &face, &still);
         s.shirtAs = -1, s.neckAs = nullptr;
     }
     const unsigned to = 0;

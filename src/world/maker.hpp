@@ -425,20 +425,23 @@ struct Maker {
         const Vec3 flat{q.x * 1.35f, q.y, q.z};
         float d = cap(flat, {0, -0.150f, 0}, {0, -0.248f, 0}, w.rolled ? 0.037f : 0.033f, 0.0300f * k0) * 0.78f;
         if (w.rolled) d = join(d, cap(q, {0, 0.00f, 0}, {0, -0.17f, 0}, 0.043f, 0.0340f), 0.03f);
-        // the palm: narrow at the wrist, broad at the knuckles, thin
-        const float t = saturate(-h.y / 0.105f), wide = lerp(0.028f, 0.043f, smoothstep(0.0f, 0.75f, t)), thick = lerp(0.0170f, 0.0115f, t);
-        const float palm = box(h - Vec3{0.0f, -0.054f, 0.0f}, {std::max(thick - 0.009f, 0.0015f), 0.0495f, std::max(wide - 0.010f, 0.012f)}, 0.0095f);
-        float hand = palm;
-        // four fingers: the index next the thumb, the middle longest
-        static const float len[4] = {0.070f, 0.078f, 0.073f, 0.058f}, at[4] = {-0.0315f, -0.0105f, 0.0105f, 0.0308f}, start[4] = {-0.101f, -0.105f, -0.101f, -0.093f};
+        // four fingers: the index next the thumb, the middle longest. The palm is their four long bones under the flesh, fanning out from the wrist:
+        // a slab of one thickness had square edges and left every finger's root standing on it as a knob
+        static const float len[4] = {0.070f, 0.078f, 0.073f, 0.058f}, at[4] = {-0.0290f, -0.0098f, 0.0096f, 0.0280f}, start[4] = {-0.099f, -0.103f, -0.099f, -0.091f};
+        float hand = 1.0f;
         for (int k = 0; k < 4; ++k) {
-            const float z = at[k], l = len[k], y = start[k], r = k == 3 ? 0.0088f : 0.0101f;
-            const Vec3 a{0.0f, y - 0.002f, z}, b{-0.006f, y - 0.44f * l, z * 1.02f}, c{-0.018f, y - 0.72f * l, z * 1.03f}, e{-0.031f, y - 0.92f * l, z * 1.03f};
-            hand = join(hand, std::min({cap(h, a, b, r * 0.92f, r * 0.92f), cap(h, b, c, r * 0.94f, r * 0.86f), cap(h, c, e, r * 0.86f, r * 0.76f)}), 0.0040f);
+            const float z = at[k], l = len[k], y = start[k], r = k == 3 ? 0.0086f : 0.0099f;
+            const Vec3 root{0.0f, y, z}, wrist{0.0f, -0.008f, z * 0.50f};
+            const Vec3 a{0.0f, y + 0.006f, z}, b{-0.006f, y - 0.44f * l, z * 1.04f}, c{-0.018f, y - 0.72f * l, z * 1.05f}, e{-0.030f, y - 0.92f * l, z * 1.05f};
+            const float bone = cap(h, wrist, root, 0.0150f, r * 1.04f), finger = std::min({cap(h, a, b, r, r * 0.92f), cap(h, b, c, r * 0.94f, r * 0.85f), cap(h, c, e, r * 0.86f, r * 0.75f)});
+            const float digit = join(bone, finger, 0.005f);
+            hand = k == 0 ? digit : std::min(join(hand, bone, 0.010f), join(hand, finger, 0.0022f));      // (fused in the palm, parted beyond it)
         }
-        // the thumb and the ball of it
-        const Vec3 t0{-0.003f, -0.022f, -0.022f}, t1{-0.012f, -0.062f, -0.045f}, t2{-0.020f, -0.092f, -0.052f}, t3{-0.027f, -0.116f, -0.054f};
-        hand = join(hand, std::min({cap(h, t0, t1, 0.0150f, 0.0118f), cap(h, t1, t2, 0.0118f, 0.0102f), cap(h, t2, t3, 0.0102f, 0.0080f)}), 0.008f);
+        // the thumb, lying near the forefinger as a resting one does, the pad at its root and the web between the two
+        const Vec3 t0{-0.003f, -0.018f, -0.018f}, t1{-0.011f, -0.058f, -0.039f}, t2{-0.018f, -0.089f, -0.045f}, t3{-0.023f, -0.112f, -0.045f};
+        hand = join(hand, cap(h, {-0.006f, -0.014f, -0.014f}, {-0.010f, -0.056f, -0.033f}, 0.0165f, 0.0125f), 0.012f);
+        hand = join(hand, cap(h, t1, {-0.001f, -0.082f, -0.027f}, 0.0075f, 0.0065f), 0.012f);
+        hand = join(hand, std::min({cap(h, t0, t1, 0.0145f, 0.0118f), cap(h, t1, t2, 0.0118f, 0.0102f), cap(h, t2, t3, 0.0102f, 0.0080f)}), 0.007f);
         d = join(d, hand * k0, 0.012f);
         return d - g + 0.0005f * noise(q.x * 120.0f, q.y * 60.0f, q.z * 120.0f);
     }
@@ -461,7 +464,7 @@ struct Maker {
         much[BArmL + side] += wa * (1.0f - e), much[BForeL + side] += wa * e;
         const float left = 1.0f - wa;
         const float head = x < 0.12f ? smoothstep(N - 0.020f, N + 0.060f, p.y) : 0.0f, leg = smoothstep(H + 0.03f, H - 0.12f, p.y), body = smoothstep(H - 0.02f, H + 0.15f, p.y);
-        much[BHead] += left * head, much[BBody] += left * body * (1.0f - head), much[BHips] += left * std::max(1.0f - body - leg, 0.0f);
+        much[BNeck] += left * head, much[BBody] += left * body * (1.0f - head), much[BHips] += left * std::max(1.0f - body - leg, 0.0f);
         if (leg > 0.0f) {
             const float wide = loose ? 0.17f : 0.022f, sr = smoothstep(-wide, wide, p.x), soft = loose ? 0.10f : 0.052f, k = smoothstep(0.48f + soft, 0.48f - soft, p.y), foot = loose ? 0.0f : smoothstep(0.150f, 0.075f, p.y);
             for (int b = 0; b < 2; ++b) { const float a = left * leg * (b ? sr : 1.0f - sr); much[BThighL + b] += a * (1.0f - k), much[(loose ? BHemL : BShinL) + b] += a * k * (1.0f - foot), much[BFootL + b] += a * k * foot; }

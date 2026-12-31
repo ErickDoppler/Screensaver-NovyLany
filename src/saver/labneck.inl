@@ -4,6 +4,7 @@
     bool necking = false;
     NeckProfile neck = neckOf(7, 30.0f, 0.0f, 0.0f);
     int neckCompare = 0, neckView = 0;      // compare: one, ages, anatomy
+    float headTurn = 0.0f, headNod = 0.0f;  // the head on its neck, radians
     bool neckDressed = false;               // bare: the whole neck to the top of the shoulders; dressed: as the village sees it
 
     void setNeck(bool on) {
@@ -75,6 +76,7 @@
             case 3: ask(false); break;
             default: break;
         }
+        slider("turn the head", headTurn, -1.2f, 1.2f), slider("nod the head", headNod, -0.8f, 0.6f);
         ui.text("neck " + std::to_string(neck.seed), panelX + 6, y);
         y += row;
         for (const NeckKnob& k : kNeckKnob) slider(k.name, neck.*k.at, k.low, k.high);
@@ -106,13 +108,13 @@
             const Face face = faceOfSeed(p.seed % 100000, she, std::clamp((p.years - 18.0f) / 62.0f, 0.0f, 1.0f), childish);
             if (!worn) {
                 LabHead h;
-                h.face = face, h.turn = turn, h.at = {apart * (static_cast<float>(k) - 0.5f * static_cast<float>(n - 1)), 0.035f, 0}, h.own = true, h.neck = p;
+                h.face = face, h.turn = turn, h.at = {apart * (static_cast<float>(k) - 0.5f * static_cast<float>(n - 1)), 0.035f, 0}, h.own = true, h.neck = p, h.headTurn = headTurn, h.headNod = headNod;
                 s.heads.push_back(h);
                 continue;
             }
             q.wearer = child ? 2 : she ? 1 : 0, q.look = neckView == 5 ? 6 : neckView == 6 ? 5 : 4, q.turn = turn, q.at = {apart * (static_cast<float>(k) - 0.5f * static_cast<float>(n - 1)), 0, 0};
             q.face = face;
-            q.neck = p, q.own = true;
+            q.neck = p, q.own = true, q.headTurn = headTurn, q.headNod = headNod;
             s.bodies.push_back(q);
         }
         Looks look;
@@ -127,7 +129,7 @@
         ui.draw();
     }
 
-    // "neck", "nworn 0..1", "ncompare 0..2", "nview 0..6", "nset <value> <knob's name>", "nseed <n>", "nsave", "nroundtrip"
+    // "neck", "nworn 0..1", "ncompare 0..2", "nview 0..6", "npose <turn> <nod>", "nset <value> <knob's name>", "nseed <n>", "nsave", "nroundtrip"
     bool neckCommand(const std::string& k, std::istringstream& in) {
         const auto whole = [&](int lo, int hi) { int v = 0; in >> v; return std::clamp(v, lo, hi); };
         if (k == "neck") setCloth(false), setNeck(true);
@@ -135,6 +137,7 @@
         else if (!necking) return false;
         else if (k == "nworn") neckDressed = whole(0, 1) == 1;
         else if (k == "ncompare") neckCompare = whole(0, 2);
+        else if (k == "npose") in >> headTurn >> headNod;
         else if (k == "nview") neckView = whole(0, 6), turn = neckTurn();
         else if (k == "nseed") { std::uint64_t seed = 1; in >> seed; neck = neckOf(seed, neck.years, neck.woman, neck.build); }
         else if (k == "nset") {

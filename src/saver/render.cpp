@@ -413,7 +413,7 @@ struct Renderer::Impl {
         glVertexAttribIPointer(10, 4, GL_UNSIGNED_BYTE, sizeof(Vertex), off(offsetof(Vertex, bone))), glVertexAttribPointer(11, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(Vertex), off(offsetof(Vertex, much))), glEnableVertexAttribArray(10), glEnableVertexAttribArray(11);
         glVertexAttribIPointer(12, 2, GL_UNSIGNED_SHORT, sizeof(Vertex), off(offsetof(Vertex, corner))), glEnableVertexAttribArray(12);
         rowsOf = reinterpret_cast<void (APIENTRY*)(GLenum, GLenum, GLuint)>(SDL_GL_GetProcAddress("glTexBuffer"));
-        static_assert(kIdentity == 64 && kExpression == 33 && kNeck == 12 && kBones == 32, "morph() in shaders.hpp divides by these");
+        static_assert(kIdentity == 64 && kExpression == 33 && kNeck == 12 && kBones == 33, "morph() in shaders.hpp divides by these");
         if (!lib.ornaments.empty()) {      // the embroidery: the sheets as they are, and again with the thread weighed by how much cloth it covers, for afar
             std::vector<std::uint8_t> far_ = lib.ornaments;
             for (std::size_t k = 0; k + 3 < far_.size(); k += 4) { const bool on = far_[k + 3] != 0; if (!on) far_[k] = far_[k + 1] = far_[k + 2] = 0; far_[k + 3] = on ? 255 : 0; }

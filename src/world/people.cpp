@@ -75,8 +75,8 @@ Folk grownTo(const Maker& m, const Who& w) {
     f.back.resize(kTrue);
     for (int b = 0; b < kTrue; ++b) {
         const bool low = b == BThighL || b == BThighR || b == BShinL || b == BShinR || b == BHemL || b == BHemR;
-        const float wide = w.child > 0.0f ? (b == BHead ? head : 1.07f) : 1.0f;
-        f.back[static_cast<std::size_t>(b)] = grow(wide, b == BHead ? head : low ? leg : b == BFootL || b == BFootR ? wide : 1.0f, wide) * undo(m.bind[b]);
+        const float wide = w.child > 0.0f ? (b == BHead || b == BNeck ? head : 1.07f) : 1.0f;
+        f.back[static_cast<std::size_t>(b)] = grow(wide, b == BHead || b == BNeck ? head : low ? leg : b == BFootL || b == BFootR ? wide : 1.0f, wide) * undo(m.bind[b]);
     }
     f.skin = w.skin, f.locks = w.hair, f.iris = w.eyes;
     f.nose = (w.nose - 1.0f) * 3.0f, f.jawed = (w.jaw - 1.0f) * 4.0f + (w.stout - 1.0f) * 3.0f, f.stubble = w.she || w.child > 0.5f ? 0.0f : w.beard == Stubble ? 0.85f : w.beard == Clean ? 0.30f : 0.55f;
@@ -128,14 +128,16 @@ Model headModel(const HeadShape& h) {
         // the neck gives over from the head to the body along its whole length: a sharp split tore under the jaw
         auto w = m.weigh(in, false);
         const float head = smoothstep(-0.182f, -0.112f, bound.y);      // (given over all along the neck: it bends and stretches as one, not at a joint)
-        float much[4], sum = 0.0f;
-        std::size_t slot = 0;
-        for (std::size_t e = 0; e < 4; ++e) if (w.bone[e] == static_cast<std::uint8_t>(BHead)) { slot = e; break; } else if (w.much[e] < w.much[slot]) slot = e;
-        if (w.bone[slot] != static_cast<std::uint8_t>(BHead)) w.bone[slot] = static_cast<std::uint8_t>(BHead), w.much[slot] = 0;
-        for (std::size_t e = 0; e < 4; ++e) much[e] = static_cast<float>(w.much[e]) / 255.0f * (1.0f - head) + (e == slot ? head : 0.0f), sum += much[e];
+        // of that share the skull takes what lies above a line from under the jaw up to the nape, the neck's bone what lies below it
+        const float skull = smoothstep(-0.028f, 0.028f, bound.y - (-0.098f + 0.60f * bound.z));
+        float much[kTrue] = {}, sum = 0.0f;
+        for (std::size_t e = 0; e < 4; ++e) much[w.bone[e]] += static_cast<float>(w.much[e]) / 255.0f * (1.0f - head);
+        much[BHead] += head * skull, much[BNeck] += head * (1.0f - skull);
+        float best[4];
+        for (std::size_t e = 0; e < 4; ++e) { int top = 0; for (int k = 1; k < kTrue; ++k) if (much[k] > much[top]) top = k; w.bone[e] = static_cast<std::uint8_t>(top), best[e] = much[top], sum += much[top], much[top] = 0.0f; }
         int rest = 255;
-        for (std::size_t e = 0; e < 4; ++e) if (e != slot) w.much[e] = static_cast<std::uint8_t>(std::lround(255.0f * much[e] / std::max(sum, 1e-6f))), rest -= w.much[e];
-        w.much[slot] = static_cast<std::uint8_t>(std::max(rest, 0));
+        for (std::size_t e = 3; e > 0; --e) w.much[e] = static_cast<std::uint8_t>(std::lround(255.0f * best[e] / std::max(sum, 1e-6f))), rest -= w.much[e];
+        w.much[0] = static_cast<std::uint8_t>(std::max(rest, 0));
         for (std::size_t e = 0; e < 4; ++e) q.bone[e] = w.bone[e], q.much[e] = w.much[e];
         return q;
     };

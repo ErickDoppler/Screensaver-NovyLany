@@ -150,11 +150,11 @@ void main() {
     vec3 own = aNormal.xyz, tone = vec3(1.0);
     vMoved = 0.0;
     if (iMore.z > 0.5) {
-        int from = (int(iMore.z + 0.5) - 1) * 96;
+        int from = (int(iMore.z + 0.5) - 1) * 99;
         float show = aWhat.x == 13u ? 7.0 : aWhat.x == 16u ? 8.0 : aWhat.x == 24u ? (aWhat.z == 5u || aWhat.z == 6u || aWhat.z == 9u || aWhat.z == 12u ? 10.0 : aWhat.z == 7u ? 0.0 : 9.0) : 0.0;
-        if (show > 0.0) tone = texelFetch(uBones, from + 45 + int(show) - 7).rgb;
+        if (show > 0.0) tone = texelFetch(uBones, from + 48 + int(show) - 7).rgb;
         if (aCorner.x > 0u) {
-            int rows = from + 45;
+            int rows = from + 48;
             vec3 d = vec3(0.0), dn = vec3(0.0);
             float side = clamp((aAt.x + 0.008) / 0.016, 0.0, 1.0) * 2.0 - 1.0;
             morph(rows, int(aCorner.x) - 1, side, d, dn);
@@ -173,13 +173,14 @@ void main() {
                 p.xyz += d;
                 if (aWhat.x == 26u) own = normalize(own + dn);
             }
-            if (aWhat.x == 26u && aWhat.z != 5u && texelFetch(uBones, rows + 47).w > 0.5) {
+            if (aWhat.x == 26u && aWhat.z != 5u && texelFetch(uBones, rows + 47).w > 0.1) {
                 // The head comes with the slope of its own shoulders, which a shirt covers: below the collar it is kept within the shirt's neck. The
                 // further out a corner lay, the further out it stays (by a tenth), so the surface cannot fold over itself.
                 vec3 h = p.xyz - vec3(0.0, 1.608, -0.012);
-                float back = smoothstep(0.02, 0.055, h.z), under = smoothstep(-0.118 + 0.014 * back, -0.146 + 0.014 * back, h.y);      // (the collar stands higher behind)
+                float fit = texelFetch(uBones, rows + 47).w, back = smoothstep(0.02, 0.055, h.z);
+                float up = 0.014 * back + 0.11 * (1.0 - fit) * smoothstep(-0.055, -0.015, h.z), under = smoothstep(-0.118 + up, -0.146 + up, h.y);      // (the collar stands higher behind, and on a child's larger head; the chin is left alone)
                 if (under > 0.0) {
-                    float z = h.z - 0.02, q = length(vec2(h.x / 0.069, z / (z < 0.0 ? 0.074 : 0.070)));
+                    float z = h.z - 0.02, q = length(vec2(h.x / 0.069, z / (z < 0.0 ? 0.074 : 0.070))) / fit;
                     if (q > 1.0) { float k = mix(1.0, (1.0 + (q - 1.0) * 0.08) / q, under); p.x = h.x * k; p.z = z * k + 0.02 - 0.012; }
                 }
             }
@@ -205,9 +206,9 @@ void main() {
     vTurn = mat3(normalize(vec3(iRow0.x, iRow1.x, iRow2.x)), normalize(vec3(iRow0.y, iRow1.y, iRow2.y)), normalize(vec3(iRow0.z, iRow1.z, iRow2.z))), vOwnN = aNormal.xyz;
     vTint = aWhat.x == 26u ? aTint : vec4(aTint.rgb * aTint.rgb * tone, aTint.a);
     for (int i = 0; i < 5; ++i) vPerson[i] = vec4(0.0);
-    vOrn = iMore.z > 0.5 && aWhat.x == 24u ? int(texelFetch(uBones, (int(iMore.z + 0.5) - 1) * 96 + 45 + 47).x + 0.5) : 0;
-    vNeck = aWhat.x == 26u && iMore.z > 0.5 ? texelFetch(uBones, (int(iMore.z + 0.5) - 1) * 96 + 45 + 47).yz : vec2(0.0);
-    if (aWhat.x == 26u && iMore.z > 0.5) for (int i = 0; i < 5; ++i) vPerson[i] = texelFetch(uBones, (int(iMore.z + 0.5) - 1) * 96 + 49 + i);
+    vOrn = iMore.z > 0.5 && aWhat.x == 24u ? int(texelFetch(uBones, (int(iMore.z + 0.5) - 1) * 99 + 48 + 47).x + 0.5) : 0;
+    vNeck = aWhat.x == 26u && iMore.z > 0.5 ? texelFetch(uBones, (int(iMore.z + 0.5) - 1) * 99 + 48 + 47).yz : vec2(0.0);
+    if (aWhat.x == 26u && iMore.z > 0.5) for (int i = 0; i < 5; ++i) vPerson[i] = texelFetch(uBones, (int(iMore.z + 0.5) - 1) * 99 + 52 + i);
     if (aWhat.w > 0u) vTint.rgb = iDye.rgb * iDye.rgb * (0.4 + 1.2 * dot(vTint.rgb, vec3(0.333)));
     gl_Position = uProj * vec4(at - uHead, 1.0);
 }
